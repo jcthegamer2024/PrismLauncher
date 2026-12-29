@@ -150,6 +150,8 @@ class ResourceModel : public QAbstractListModel {
     void infoRequestSucceeded(ModPlatform::IndexedPack::Ptr, const QModelIndex&);
 
    signals:
+    void searchStarted();
+    void searchFinished(bool successful);
     void versionListUpdated(const QModelIndex& index);
     void projectInfoUpdated(const QModelIndex& index);
 };

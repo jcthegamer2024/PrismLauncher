@@ -20,5 +20,8 @@
     <file>icons/shader.svg</file>
     <file>icons/world.svg</file>
     <file>icons/news.svg</file>
+    <file>icons/chevron-down.svg</file>
+    <file>icons/check.svg</file>
+    <file>icons/minus.svg</file>
   </qresource>
 </RCC>

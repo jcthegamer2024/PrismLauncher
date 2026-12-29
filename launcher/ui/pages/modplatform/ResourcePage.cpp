@@ -44,6 +44,8 @@
 #include <StringUtils.h>
 #include <QDesktopServices>
 #include <QKeyEvent>
+#include <QLabel>
+#include <QTextDocument>
 #include <QMessageBox>
 #include <algorithm>
 #include <utility>
@@ -53,6 +55,7 @@
 #include "Application.h"
 #include "Json.h"
 #include "ui/dialogs/ResourceDownloadDialog.h"
+#include "ui/glass/GlassTheme.h"
 #include "ui/pages/modplatform/ResourceModel.h"
 #include "ui/widgets/ProjectItem.h"
 
@@ -88,6 +91,8 @@ ResourcePage::ResourcePage(ResourceDownloadDialog* parent,
     , m_provider(std::move(provider))
 {
     m_ui->setupUi(this);
+    if (Glass::isActive())
+        setupDiscoveryLayout();
 
     m_ui->versionSelectionBox->view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_ui->versionSelectionBox->view()->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
@@ -123,6 +128,82 @@ ResourcePage::ResourcePage(ResourceDownloadDialog* parent,
     connect(delegate, &ProjectItemDelegate::checkboxClicked, this, &ResourcePage::onResourceToggle);
 }
 
+void ResourcePage::setupDiscoveryLayout()
+{
+    Glass::arrangeDiscovery(m_ui->horizontalLayout, m_ui->searchEdit, m_ui->sortByBox, m_ui->splitter, m_ui->packView,
+                            m_ui->packDescription);
+    m_ui->verticalLayout->setContentsMargins(0, 0, 0, 0);
+    m_ui->verticalLayout->setSpacing(8);
+
+    auto* details = new QWidget;
+    details->setObjectName(QStringLiteral("glassDiscoveryPanel"));
+    details->setAttribute(Qt::WA_StyledBackground);
+    auto* layout = new QVBoxLayout(details);
+    layout->setContentsMargins(1, 1, 1, 10);
+    layout->setSpacing(6);
+    m_ui->splitter->replaceWidget(2, details);
+    m_ui->splitter->setStretchFactor(2, 2);
+    details->setMinimumWidth(200);
+    layout->addWidget(m_ui->packDescription, 1);
+
+    m_ui->verticalLayout->removeItem(m_ui->gridLayout_4);
+    auto* versionPanel = new QWidget(details);
+    auto* versionLayout = new QVBoxLayout(versionPanel);
+    versionLayout->setContentsMargins(11, 0, 11, 0);
+    versionLayout->addLayout(m_ui->gridLayout_4);
+    layout->addWidget(versionPanel);
+    auto* versions = m_ui->versionSelectionBox;
+    versions->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    versions->setMinimumContentsLength(12);
+    versions->setAccessibleName(tr("Version"));
+    connect(versions, &QComboBox::currentTextChanged, versions, &QWidget::setToolTip);
+    versions->setPlaceholderText(tr("Choose a project first"));
+    m_ui->gridLayout_4->addWidget(m_ui->label, 0, 0);
+    m_ui->label->setAlignment(Qt::AlignLeading | Qt::AlignVCenter);
+    m_ui->gridLayout_4->addWidget(versions, 1, 0);
+    m_ui->gridLayout_4->addWidget(m_ui->resourceSelectionButton, 2, 0);
+    m_ui->resourceSelectionButton->setProperty("glassPrimary", true);
+    m_ui->resourceSelectionButton->setAutoDefault(false);
+    m_ui->splitter->setSizes({ 190, 430, 320 });
+    m_ui->packDescription->setPlaceholderText(tr("Select a project to see its details."));
+    m_ui->packDescription->document()->setDefaultStyleSheet(
+        QStringLiteral("p { margin: 9px 0; } h2 { margin: 0 0 8px; } hr { margin: 10px 0; }"));
+}
+
+void ResourcePage::setupSearchStatus()
+{
+    auto* overlay = new QVBoxLayout(m_ui->packView->viewport());
+    overlay->setContentsMargins(16, 0, 16, 0);
+    m_searchStatus = new QLabel(tr("Search or browse projects."));
+    m_searchStatus->setAlignment(Qt::AlignCenter);
+    m_searchStatus->setWordWrap(true);
+    m_searchStatus->setProperty("glassMuted", true);
+    m_searchStatus->setAttribute(Qt::WA_TransparentForMouseEvents);
+    overlay->addWidget(m_searchStatus);
+
+    connect(m_model, &ResourceModel::searchStarted, this, [this] {
+        m_failedSearch.clear();
+        m_searchStatus->setText(tr("Searching projects…"));
+        m_searchStatus->setVisible(m_model->rowCount({}) == 0);
+    });
+    connect(m_model, &ResourceModel::searchFinished, this, [this](bool ok) {
+        m_failedSearch = ok ? QString{} : m_model->property("search_term").toString();
+        if (!ok && m_failedSearch.isNull())
+            m_failedSearch = QStringLiteral("");
+        m_searchStatus->setText(ok ? tr("No matching projects. Try a different search or adjust the filters.")
+                                   : tr("Could not load projects. Press Enter in the search field to try again."));
+        m_searchStatus->setVisible(m_model->rowCount({}) == 0);
+    });
+    connect(m_model, &QAbstractItemModel::rowsInserted, m_searchStatus, &QWidget::hide);
+    connect(m_ui->searchEdit, &QLineEdit::returnPressed, this, [this] {
+        m_searchTimer.stop();
+        if (!m_failedSearch.isNull() && m_failedSearch == getSearchTerm())
+            m_model->refresh();
+        else
+            triggerSearch();
+    });
+}
+
 ResourcePage::~ResourcePage()
 {
     delete m_ui;
@@ -136,6 +217,8 @@ void ResourcePage::retranslate()
 
 void ResourcePage::openedImpl()
 {
+    if (Glass::isActive() && !m_searchStatus)
+        setupSearchStatus();
     if (!supportsFiltering()) {
         m_ui->resourceFilterButton->setVisible(false);
         m_ui->filterWidget->hide();
@@ -143,7 +226,7 @@ void ResourcePage::openedImpl()
 
     //: String in the search bar of the mod downloading dialog
     m_ui->searchEdit->setPlaceholderText(tr("Search for %1...").arg(resourcesString()));
-    m_ui->resourceSelectionButton->setText(tr("Select %1 for download").arg(resourceString()));
+    m_ui->resourceSelectionButton->setText(tr("Add to downloads"));
 
     auto currentPack = getCurrentPack();
     bool hasSelectedPack = currentPack && currentPack->versionsLoaded;
@@ -233,13 +316,16 @@ void ResourcePage::updateUi(const QModelIndex& index)
         return;
     }
     QString text = "";
-    QString name = currentPack->name;
+    QString name = currentPack->name.toHtmlEscaped();
 
     if (currentPack->websiteUrl.isEmpty()) {
         text = name;
     } else {
         text = "<a href=\"" + currentPack->websiteUrl + "\">" + name + "</a>";
     }
+
+    if (Glass::isActive())
+        text = QStringLiteral("<h2>%1</h2>").arg(text);
 
     if (!currentPack->authors.empty()) {
         auto authorToStr = [](ModPlatform::ModpackAuthor& author) -> QString {
@@ -252,7 +338,7 @@ void ResourcePage::updateUi(const QModelIndex& index)
         for (auto& author : currentPack->authors) {
             authorStrs.push_back(authorToStr(author));
         }
-        text += "<br>" + tr(" by ") + authorStrs.join(", ");
+        text += QStringLiteral("<p>%1</p>").arg(tr("By %1").arg(authorStrs.join(", ")));
     }
 
     if (currentPack->extraDataLoaded) {
@@ -306,9 +392,10 @@ void ResourcePage::updateUi(const QModelIndex& index)
 
 void ResourcePage::updateSelectionButton()
 {
+    m_ui->versionSelectionBox->setEnabled(m_selectedVersionIndex >= 0);
     if (!isOpened || m_selectedVersionIndex < 0) {
         m_ui->resourceSelectionButton->setEnabled(false);
-        m_ui->resourceSelectionButton->setText(tr("Cannot select invalid version :("));
+        m_ui->resourceSelectionButton->setText(tr("Add to downloads"));
         return;
     }
 
@@ -316,17 +403,17 @@ void ResourcePage::updateSelectionButton()
     if (auto currentPack = getCurrentPack(); currentPack) {
         if (currentPack->versionsLoaded && currentPack->versions.empty()) {
             m_ui->resourceSelectionButton->setEnabled(false);
-            m_ui->resourceSelectionButton->setText(tr("Cannot select invalid version :("));
+            m_ui->resourceSelectionButton->setText(tr("Add to downloads"));
             qWarning() << tr("No version available for the selected pack");
         } else if (!currentPack->isVersionSelected(m_selectedVersionIndex)) {
-            m_ui->resourceSelectionButton->setText(tr("Select %1 for download").arg(resourceString()));
+            m_ui->resourceSelectionButton->setText(tr("Add to downloads"));
         } else {
-            m_ui->resourceSelectionButton->setText(tr("Deselect %1 for download").arg(resourceString()));
+            m_ui->resourceSelectionButton->setText(tr("Remove from downloads"));
         }
     } else {
         qWarning() << "Tried to update the selected button but there is not a pack selected";
         m_ui->resourceSelectionButton->setEnabled(false);
-        m_ui->resourceSelectionButton->setText(tr("Cannot select invalid version :("));
+        m_ui->resourceSelectionButton->setText(tr("Add to downloads"));
     }
 }
 
@@ -421,8 +508,8 @@ void ResourcePage::versionListUpdated(const QModelIndex& index)
             restoreSelectedVersion(currentPack);
         }
         if (m_ui->versionSelectionBox->count() == 0) {
-            m_ui->versionSelectionBox->addItem(tr("No valid version found."), QVariant(-1));
-            m_ui->resourceSelectionButton->setText(tr("Cannot select invalid version :("));
+            m_ui->versionSelectionBox->addItem(tr("No compatible versions for the current filters"), QVariant(-1));
+            m_ui->resourceSelectionButton->setText(tr("Add to downloads"));
         }
 
         m_selectedVersionIndex = m_ui->versionSelectionBox->currentData().toInt();
@@ -442,6 +529,14 @@ void ResourcePage::versionListUpdated(const QModelIndex& index)
 void ResourcePage::onSelectionChanged(QModelIndex curr, [[maybe_unused]] QModelIndex prev)
 {
     if (!curr.isValid()) {
+        m_ui->packDescription->clear();
+        m_ui->packDescription->flush();
+        m_ui->versionSelectionBox->blockSignals(true);
+        m_ui->versionSelectionBox->clear();
+        m_ui->versionSelectionBox->blockSignals(false);
+        m_selectedVersionIndex = -1;
+        m_ui->versionSelectionBox->setPlaceholderText(tr("Choose a project first"));
+        updateSelectionButton();
         return;
     }
 
@@ -449,7 +544,13 @@ void ResourcePage::onSelectionChanged(QModelIndex curr, [[maybe_unused]] QModelI
 
     bool requestLoad = false;
     if (!currentPack || !currentPack->versionsLoaded) {
-        m_ui->resourceSelectionButton->setText(tr("Loading versions..."));
+        m_ui->versionSelectionBox->blockSignals(true);
+        m_ui->versionSelectionBox->clear();
+        m_ui->versionSelectionBox->blockSignals(false);
+        m_ui->versionSelectionBox->setEnabled(false);
+        m_ui->versionSelectionBox->setPlaceholderText(tr("Loading versions…"));
+        m_selectedVersionIndex = -1;
+        m_ui->resourceSelectionButton->setText(tr("Add to downloads"));
         m_ui->resourceSelectionButton->setEnabled(false);
 
         requestLoad = true;
@@ -475,7 +576,7 @@ void ResourcePage::onSelectionChanged(QModelIndex curr, [[maybe_unused]] QModelI
 
 void ResourcePage::onVersionSelectionChanged(int index)
 {
-    m_selectedVersionIndex = m_ui->versionSelectionBox->itemData(index).toInt();
+    m_selectedVersionIndex = index < 0 ? -1 : m_ui->versionSelectionBox->itemData(index).toInt();
 
     if (auto currentPack = getCurrentPack(); currentPack && currentPack->isAnyVersionSelected()) {
         if (m_selectedVersionIndex >= 0 && m_selectedVersionIndex < currentPack->versions.size()) {
@@ -512,6 +613,7 @@ void ResourcePage::addResourceToPage(ModPlatform::IndexedPack::Ptr pack,
 void ResourcePage::modelReset()
 {
     m_enableQueue.clear();
+    onSelectionChanged({}, {});
 }
 
 void ResourcePage::removeResourceFromPage(const QString& name)
@@ -651,10 +753,13 @@ void ResourcePage::openProject(const QVariant& projectID)
     });
 
     connect(cancelBtn, &QPushButton::clicked, m_parentDialog, &ResourceDownloadDialog::reject);
-    m_ui->gridLayout_4->addWidget(buttonBox, 1, 2);
+    if (Glass::isActive())
+        m_ui->gridLayout_4->addWidget(buttonBox, 2, 0);
+    else
+        m_ui->gridLayout_4->addWidget(buttonBox, 1, 2);
 
     connect(m_ui->versionSelectionBox, &QComboBox::currentIndexChanged, this,
-            [this, okBtn](int index) { okBtn->setEnabled(m_ui->versionSelectionBox->itemData(index).toInt() >= 0); });
+            [this, okBtn](int index) { okBtn->setEnabled(index >= 0 && m_ui->versionSelectionBox->itemData(index).toInt() >= 0); });
 
     auto jump = [this] {
         if (m_model->rowCount({}) > 0) {

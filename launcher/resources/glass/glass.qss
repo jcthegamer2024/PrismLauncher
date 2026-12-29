@@ -60,16 +60,47 @@ QToolButton[glassButton="true"]::menu-button {
 }
 QToolButton[glassRow="true"]::menu-indicator { width: 10px; subcontrol-origin: padding; subcontrol-position: right center; }
 QToolButton#glassInstanceIcon { background: #323239; border-radius: 8px; padding: 4px; }
-QWidget#glassShelf QScrollBar:vertical, QScrollArea#glassDetailsScroll QScrollBar:vertical {
-    background: transparent; width: 8px; margin: 4px 0;
+QScrollBar { background: transparent; border: 0; }
+QScrollBar:vertical { width: 10px; margin: 3px 1px; }
+QScrollBar:horizontal { height: 10px; margin: 1px 3px; }
+QScrollBar::handle { background: #555762; border-radius: 4px; }
+QScrollBar::handle:hover { background: #737482; }
+QScrollBar::handle:vertical { min-height: 26px; }
+QScrollBar::handle:horizontal { min-width: 26px; }
+QScrollBar::sub-line:vertical, QScrollBar::add-line:vertical { height: 0; }
+QScrollBar::sub-line:horizontal, QScrollBar::add-line:horizontal { width: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+
+QComboBox { padding-right: 26px; }
+QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; width: 24px; border: 0; }
+QComboBox::down-arrow, QToolButton::menu-arrow, QToolButton::menu-indicator {
+    image: url(:/glass/icons/chevron-down.svg); width: 14px; height: 14px;
 }
-QWidget#glassShelf QScrollBar::handle:vertical, QScrollArea#glassDetailsScroll QScrollBar::handle:vertical {
-    background: #43454d; border-radius: 4px; min-height: 28px;
+QComboBox QAbstractItemView {
+    background: #24252b; border: 1px solid #3b3c45; padding: 3px;
+    selection-background-color: #463456; outline: 0;
 }
-QWidget#glassShelf QScrollBar::add-line:vertical, QWidget#glassShelf QScrollBar::sub-line:vertical,
-QScrollArea#glassDetailsScroll QScrollBar::add-line:vertical, QScrollArea#glassDetailsScroll QScrollBar::sub-line:vertical { height: 0; }
-QWidget#glassShelf QScrollBar::add-page:vertical, QWidget#glassShelf QScrollBar::sub-page:vertical,
-QScrollArea#glassDetailsScroll QScrollBar::add-page:vertical, QScrollArea#glassDetailsScroll QScrollBar::sub-page:vertical { background: transparent; }
+QCheckBox, QRadioButton { spacing: 7px; }
+QCheckBox::indicator, QRadioButton::indicator {
+    width: 15px; height: 15px; border: 1px solid #696a77; background: #24252b;
+}
+QCheckBox::indicator { border-radius: 4px; }
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:hover, QRadioButton::indicator:hover,
+QCheckBox::indicator:focus, QRadioButton::indicator:focus { border-color: @accent; }
+QCheckBox::indicator:checked, QCheckBox::indicator:indeterminate, QRadioButton::indicator:checked {
+    border-color: @accent; background: @action;
+}
+QCheckBox::indicator:checked { image: url(:/glass/icons/check.svg); }
+QCheckBox::indicator:indeterminate { image: url(:/glass/icons/minus.svg); }
+QRadioButton::indicator:checked {
+    background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, stop:0 #f2e9ff, stop:0.44 #f2e9ff, stop:0.47 @action, stop:1 @action);
+}
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled { border-color: #4f4e58; }
+QPushButton[glassPrimary="true"]:enabled { background: @action; border-color: @action; color: white; font-weight: 650; }
+QPushButton[glassPrimary="true"]:hover:enabled { background: #8258ca; }
+QPushButton[glassPrimary="true"]:focus { border-color: @accent; }
+QPushButton:disabled, QToolButton:disabled, QComboBox:disabled { color: #9b98a5; }
 
 QMainWindow#glassEditor { background: #191a1e; }
 QMainWindow#glassEditor QListView#pageNavigation {
@@ -123,3 +154,23 @@ QListView#pageNavigation::item { min-height: 24px; padding: 3px 6px; border-radi
 QListView#pageNavigation::item:hover:!selected { background: #303137; }
 QListView#pageNavigation::item:selected { background: #3a2d4d; }
 QToolBar[glassCompactBar="true"] { background: transparent; padding-bottom: 6px; }
+
+
+QWidget#glassDiscoveryPanel, QListView[glassDiscoveryResults="true"] {
+    background: #202126; border: 1px solid #34353e; border-radius: 9px;
+}
+QListView[glassDiscoveryResults="true"] { padding: 2px; }
+QTextBrowser[glassDiscoveryDetails="true"] { background: #202126; border-color: #34353e; }
+QWidget#glassDiscoveryPanel QTextBrowser { border: 0; background: transparent; }
+QSplitter[glassDiscovery="true"]::handle { background: transparent; }
+QSplitter[glassDiscovery="true"]::handle:hover, QSplitter[glassDiscovery="true"]::handle:pressed { background: #383941; }
+
+QTreeWidget#glassDownloadReview { background: #202126; border: 1px solid #34353e; border-radius: 8px; padding: 5px; }
+QTreeWidget#glassDownloadReview::item { min-height: 24px; }
+QFrame#glassResourceDetails {
+    background: #23242b; border: 1px solid #34353e; border-radius: 8px;
+}
+QFrame#glassResourceDetails QScrollArea, QFrame#glassResourceDetails QScrollArea > QWidget > QWidget {
+    border: 0; background: transparent;
+}
+QFrame#glassResourceDetails QLabel#nameLabel { font-weight: 650; }

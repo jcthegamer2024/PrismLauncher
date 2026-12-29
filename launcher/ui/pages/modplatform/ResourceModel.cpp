@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+#include "ui/glass/GlassTheme.h"
 #include "ResourceModel.h"
 
 #include <QCryptographicHash>
 #include <QIcon>
+#include <QImageReader>
 #include <QList>
 #include <QMessageBox>
 #include <QPixmapCache>
@@ -111,6 +113,10 @@ auto ResourceModel::data(const QModelIndex& index, int role) const -> QVariant
             return v;
         }
             // Custom data
+        case Qt::AccessibleTextRole:
+            return this->isPackInstalled(pack) ? tr("%1 (installed)").arg(pack->name) : pack->name;
+        case Qt::AccessibleDescriptionRole:
+            return pack->description;
         case UserDataTypes::TITLE:
             return pack->name;
         case UserDataTypes::DESCRIPTION:
@@ -351,6 +357,7 @@ void ResourceModel::clearData()
 void ResourceModel::runSearchJob(const Task::Ptr& ptr)
 {
     m_currentSearchJob.reset(ptr);  // clean up first
+    emit searchStarted();
     m_currentSearchJob->start();
 }
 void ResourceModel::runInfoJob(Task::Ptr ptr)
@@ -382,8 +389,11 @@ std::optional<ResourceAPI::SortingMethod> ResourceModel::getCurrentSortingMethod
     return sort;
 }
 
-std::optional<QIcon> ResourceModel::getIcon(const QModelIndex& index, const QUrl& url)
+std::optional<QIcon> ResourceModel::getIcon(const QModelIndex&, const QUrl& url)
 {
+    if (url.isEmpty())
+        return {};
+
     QPixmap pixmap;
     if (QPixmapCache::find(url.toString(), &pixmap)) {
         return { pixmap };
@@ -407,13 +417,26 @@ std::optional<QIcon> ResourceModel::getIcon(const QModelIndex& index, const QUrl
     auto iconFetchAction = Net::ApiRequest::makeCached(url, cacheEntry);
 
     auto fullFilePath = cacheEntry->getFullPath();
-    connect(iconFetchAction.get(), &Task::succeeded, this, [this, url, fullFilePath, index] {
-        auto icon = QIcon(fullFilePath);
-        QPixmapCache::insert(url.toString(), icon.pixmap(icon.actualSize({ 64, 64 })));
-
+    connect(iconFetchAction.get(), &Task::succeeded, this, [this, url, fullFilePath] {
         m_currentlyRunningIconActions.remove(url);
 
-        emit dataChanged(index, index, { Qt::DecorationRole });
+        // Cache entries have no extension. Select the image handler from the contents.
+        QImageReader reader(fullFilePath);
+        reader.setDecideFormatFromContent(true);
+        const auto image = reader.read();
+        if (image.isNull()) {
+            m_failedIconActions.insert(url);
+            return;
+        }
+
+        QPixmapCache::insert(url.toString(), QPixmap::fromImage(image.scaled(64, 64, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+        // The search may have been reset while artwork was loading.
+        for (int row = 0; row < rowCount({}); ++row) {
+            if (QUrl(m_packs.at(row)->logoUrl) == url) {
+                const auto item = index(row);
+                emit dataChanged(item, item, { Qt::DecorationRole });
+            }
+        }
     });
     connect(iconFetchAction.get(), &Task::failed, this, [this, url] {
         m_currentlyRunningIconActions.remove(url);
@@ -461,12 +484,14 @@ void ResourceModel::searchRequestSucceeded(const QList<ModPlatform::IndexedPack>
 
     // When you have a Qt build with assertions turned on, proceeding here will abort the application
     if (filteredNewList.size() == 0) {
+        emit searchFinished(true);
         return;
     }
 
     beginInsertRows(QModelIndex(), static_cast<int>(m_packs.size()), static_cast<int>(m_packs.size() + filteredNewList.size() - 1));
     m_packs.append(filteredNewList);
     endInsertRows();
+    emit searchFinished(true);
 }
 
 void ResourceModel::searchRequestForOneSucceeded(const ModPlatform::IndexedPack::Ptr& pack)
@@ -476,6 +501,7 @@ void ResourceModel::searchRequestForOneSucceeded(const ModPlatform::IndexedPack:
     beginInsertRows(QModelIndex(), static_cast<int>(m_packs.size()), static_cast<int>(m_packs.size()));
     m_packs.append(pack);
     endInsertRows();
+    emit searchFinished(true);
 }
 
 void ResourceModel::searchRequestFailed([[maybe_unused]] const QString& reason, int networkErrorCode)
@@ -483,7 +509,8 @@ void ResourceModel::searchRequestFailed([[maybe_unused]] const QString& reason, 
     switch (networkErrorCode) {
         default:
             // Network error
-            QMessageBox::critical(nullptr, tr("Error"), tr("A network error occurred. Could not load mods."));
+            if (!Glass::isActive() || !m_packs.isEmpty())
+                QMessageBox::critical(nullptr, tr("Error"), tr("A network error occurred. Could not load mods."));
             break;
         case 404:
             // 404 Not Found, some APIs return this when nothing is found, no need to bother the user
@@ -502,6 +529,7 @@ void ResourceModel::searchRequestFailed([[maybe_unused]] const QString& reason, 
         search();
     } else {
         m_searchState = SearchState::Finished;
+        emit searchFinished(networkErrorCode == 404);
     }
 }
 

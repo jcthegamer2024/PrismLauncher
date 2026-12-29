@@ -2,11 +2,14 @@
 #include <QIcon>
 #include <QModelIndex>
 #include <QPainter>
+#include <QPainterPath>
+#include <QWidget>
 #include <QStyle>
 #include <QStyleOption>
 #include <Qt>
 
 #include "MultiDecorationItemDelegate.h"
+#include "ui/glass/GlassTheme.h"
 
 namespace {
 std::optional<QList<MultiDecorationItemDelegate::Icon>> iconsAt(const QModelIndex& index)
@@ -80,8 +83,19 @@ void MultiDecorationItemDelegate::paint(QPainter* painter, const QStyleOptionVie
         int iconX = (size.width() - actualSize.width()) / 2;
         int iconY = (option.rect.height() - actualSize.height()) / 2;
 
-        icon.paint(painter, option.rect.x() + x + iconX, option.rect.y() + iconY, actualSize.width(), actualSize.height(),
-                   Qt::AlignLeft | Qt::AlignTop, mode, state);
+        const QRect artwork(option.rect.x() + x + iconX, option.rect.y() + iconY, actualSize.width(), actualSize.height());
+        const bool round = size.width() >= 24 && option.widget && option.widget->property("glassResourceList").toBool() &&
+                           Glass::isActive();
+        if (round) {
+            painter->save();
+            painter->setRenderHint(QPainter::Antialiasing);
+            QPainterPath shape;
+            shape.addRoundedRect(QRectF(artwork), 5, 5);
+            painter->setClipPath(shape);
+        }
+        icon.paint(painter, artwork, Qt::AlignLeft | Qt::AlignTop, mode, state);
+        if (round)
+            painter->restore();
         x += size.width();
     }
 }

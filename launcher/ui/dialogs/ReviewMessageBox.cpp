@@ -2,6 +2,8 @@
 #include "ui_ReviewMessageBox.h"
 
 #include <QClipboard>
+
+#include "ui/glass/GlassTheme.h"
 #include <QPushButton>
 #include <QShortcut>
 
@@ -45,6 +47,18 @@ ReviewMessageBox::ReviewMessageBox(QWidget* parent, [[maybe_unused]] QString con
 
     ui->buttonBox->button(QDialogButtonBox::Cancel)->setText(tr("Cancel"));
     ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("OK"));
+    if (Glass::isActive()) {
+        resize(620, 420);
+        ui->gridLayout->setContentsMargins(16, 15, 16, 14);
+        ui->gridLayout->setVerticalSpacing(10);
+        ui->modTreeWidget->setObjectName(QStringLiteral("glassDownloadReview"));
+        ui->modTreeWidget->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+        ui->onlyCheckedLabel->setProperty("glassMuted", true);
+        ui->onlyCheckedLabel->setWordWrap(true);
+        ui->buttonBox->button(QDialogButtonBox::Cancel)->setText(tr("Back"));
+        ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Download selected"));
+        ui->buttonBox->button(QDialogButtonBox::Ok)->setProperty("glassPrimary", true);
+    }
 
     // Overwrite Ctrl+C functionality to exclude the label when copying text from tree
     auto shortcut = new QShortcut(QKeySequence::Copy, ui->modTreeWidget);

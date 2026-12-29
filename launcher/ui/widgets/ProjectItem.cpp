@@ -5,6 +5,10 @@
 #include <QDebug>
 #include <QIcon>
 #include <QPainter>
+#include <QPainterPath>
+#include <QWidget>
+#include "modplatform/ModIndex.h"
+#include "ui/glass/GlassTheme.h"
 #include "Common.h"
 
 ProjectItemDelegate::ProjectItemDelegate(QWidget* parent) : QStyledItemDelegate(parent) {}
@@ -15,6 +19,12 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
 
     QStyleOptionViewItem opt(option);
     initStyleOption(&opt, index);
+
+    if (opt.widget && opt.widget->property("glassDiscoveryResults").toBool()) {
+        paintGlass(painter, opt, index);
+        painter->restore();
+        return;
+    }
 
     auto isInstalled = index.data(UserDataTypes::INSTALLED).toBool();
     auto isChecked = opt.checkState == Qt::Checked;
@@ -150,6 +160,96 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
     painter->restore();
 }
 
+QSize ProjectItemDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
+{
+    auto size = QStyledItemDelegate::sizeHint(option, index);
+    if (option.widget && option.widget->property("glassDiscoveryResults").toBool())
+        size.setHeight(qMax(69, option.fontMetrics.height() * 3 + 15));
+    return size;
+}
+
+void ProjectItemDelegate::paintGlass(QPainter* painter, const QStyleOptionViewItem& opt, const QModelIndex& index) const
+{
+    const bool selected = opt.state.testFlag(QStyle::State_Selected);
+    const bool hovered = opt.state.testFlag(QStyle::State_MouseOver);
+    const bool checked = opt.checkState == Qt::Checked;
+    const bool installed = index.data(UserDataTypes::INSTALLED).toBool();
+    const auto* style = opt.widget->style();
+    const QRect row = opt.rect.adjusted(4, 3, -4, -3);
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->setRenderHint(QPainter::SmoothPixmapTransform);
+    painter->setPen(opt.state.testFlag(QStyle::State_HasFocus) ? Glass::Accent : QColor("#303138"));
+    painter->setBrush(selected ? QColor("#362a48") : hovered ? QColor("#2b2d35") : QColor("#24252b"));
+    painter->drawRoundedRect(QRectF(row), 8, 8);
+
+    const QRect artwork(row.left() + 10, row.center().y() - 20, 40, 40);
+    painter->save();
+    QPainterPath clip;
+    clip.addRoundedRect(QRectF(artwork), 7, 7);
+    painter->setClipPath(clip);
+    painter->fillRect(artwork, QColor("#32343d"));
+    const auto image = opt.icon.isNull() ? Glass::icon(QStringLiteral("cube")) : opt.icon;
+    image.paint(painter, artwork);
+    painter->restore();
+
+    const bool checkable = opt.features.testFlag(QStyleOptionViewItem::HasCheckIndicator);
+    QRect content = row.adjusted(60, 5, -10, -5);
+    if (checkable) {
+        const auto checkbox = makeCheckboxStyleOption(opt, style);
+        style->drawPrimitive(QStyle::PE_IndicatorItemViewItemCheck, &checkbox, painter, opt.widget);
+        content.setRight(checkbox.rect.left() - 10);
+    }
+
+    const auto pack = index.data(Qt::UserRole).value<ModPlatform::IndexedPack::Ptr>();
+    const QString author = pack && !pack->authors.isEmpty() ? pack->authors.first().name : QString{};
+    const QString badgeText = installed ? tr("Installed") : checked ? tr("Selected") : QString{};
+    const int lineHeight = opt.fontMetrics.height();
+    const bool showBadge = !badgeText.isEmpty();
+    int y = content.center().y() - lineHeight * 3 / 2;
+    QFont titleFont = opt.font;
+    titleFont.setBold(true);
+    painter->setFont(titleFont);
+    painter->setPen(opt.palette.text().color());
+    const auto title = index.data(UserDataTypes::TITLE).toString();
+    painter->drawText(QRect(content.x(), y, content.width(), lineHeight), Qt::AlignVCenter,
+                      QFontMetrics(titleFont).elidedText(title, Qt::ElideRight, content.width()));
+    y += lineHeight;
+
+    painter->setFont(opt.font);
+    painter->setPen(QColor("#c0bdca"));
+    const auto description = index.data(UserDataTypes::DESCRIPTION).toString().simplified();
+    const auto subtitle = description.isEmpty() ? author : description;
+    if (!showBadge && !subtitle.isEmpty()) {
+        QTextLayout lines(subtitle, opt.font);
+        QTextOption wrap;
+        wrap.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        lines.setTextOption(wrap);
+        lines.beginLayout();
+        auto first = lines.createLine();
+        if (first.isValid()) {
+            first.setLineWidth(content.width());
+            first.draw(painter, QPointF(content.x(), y));
+            const auto remainder = subtitle.mid(first.textLength()).trimmed();
+            painter->drawText(QRect(content.x(), y + lineHeight, content.width(), lineHeight), Qt::AlignVCenter,
+                              opt.fontMetrics.elidedText(remainder, Qt::ElideRight, qMax(0, content.width() - 4)));
+        }
+        lines.endLayout();
+    } else {
+        painter->drawText(QRect(content.x(), y, content.width(), lineHeight), Qt::AlignVCenter,
+                          opt.fontMetrics.elidedText(subtitle, Qt::ElideRight, qMax(0, content.width() - 4)));
+    }
+
+    if (showBadge) {
+        y += lineHeight + 1;
+        const QRect badge(content.x(), y, opt.fontMetrics.horizontalAdvance(badgeText) + 12, lineHeight);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(checked ? QColor("#533776") : QColor("#303e38"));
+        painter->drawRoundedRect(badge, 5, 5);
+        painter->setPen(checked ? QColor("#f0dfff") : QColor("#b7e0ca"));
+        painter->drawText(badge, Qt::AlignCenter, badgeText);
+    }
+}
+
 bool ProjectItemDelegate::editorEvent(QEvent* event,
                                       QAbstractItemModel* model,
                                       const QStyleOptionViewItem& option,
@@ -169,6 +269,9 @@ bool ProjectItemDelegate::editorEvent(QEvent* event,
 
     const QStyle* style = opt.widget == nullptr ? QApplication::style() : opt.widget->style();
 
+    if (!opt.features.testFlag(QStyleOptionViewItem::HasCheckIndicator))
+        return false;
+
     const QStyleOptionViewItem checkboxOpt = makeCheckboxStyleOption(opt, style);
 
     if (!checkboxOpt.rect.contains(mouseEvent->pos().x(), mouseEvent->pos().y()))
@@ -187,12 +290,18 @@ QStyleOptionViewItem ProjectItemDelegate::makeCheckboxStyleOption(const QStyleOp
 {
     QStyleOptionViewItem checkboxOpt = opt;
 
-    checkboxOpt.state &= ~QStyle::State_HasFocus;
+    checkboxOpt.state &= ~(QStyle::State_HasFocus | QStyle::State_On | QStyle::State_Off | QStyle::State_NoChange);
 
     if (checkboxOpt.checkState == Qt::Checked)
         checkboxOpt.state |= QStyle::State_On;
     else
         checkboxOpt.state |= QStyle::State_Off;
+
+    if (opt.widget && opt.widget->property("glassDiscoveryResults").toBool()) {
+        constexpr int size = 16;
+        checkboxOpt.rect = QRect(opt.rect.right() - size - 12, opt.rect.center().y() - size / 2, size, size);
+        return checkboxOpt;
+    }
 
     QRect checkboxRect = style->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &checkboxOpt, opt.widget);
     // 5px is the typical top margin for image

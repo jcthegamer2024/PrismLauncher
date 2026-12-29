@@ -42,6 +42,8 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QPainter>
+#include <QStyleOption>
 #include <QScrollBar>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -54,6 +56,22 @@
 #include "minecraft/PackProfile.h"
 
 #include "icons/IconList.h"
+
+namespace {
+class InstanceTitle final : public QLabel {
+   public:
+    using QLabel::QLabel;
+
+   protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        const auto bounds = contentsRect();
+        style()->drawItemText(&painter, bounds, Qt::AlignLeading | Qt::AlignVCenter, palette(), isEnabled(),
+                              fontMetrics().elidedText(text(), Qt::ElideRight, bounds.width()), foregroundRole());
+    }
+};
+}
 
 InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : QMainWindow(parent), m_instance(instance)
 {
@@ -99,7 +117,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
             identity->addWidget(badge);
             auto* labels = new QVBoxLayout;
             labels->setSpacing(2);
-            auto* name = new QLabel(header);
+            auto* name = new InstanceTitle(header);
             name->setTextFormat(Qt::PlainText);
             name->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
             name->setObjectName(QStringLiteral("glassHeading"));
@@ -116,6 +134,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
                 setWindowIcon(icon);
                 setWindowTitle(tr("Instance Editor — %1").arg(m_instance->name()));
                 name->setText(m_instance->name());
+                name->setToolTip(m_instance->name());
                 const auto info = Glass::instanceInfo(m_instance);
                 QStringList metadata;
                 if (!info.version.isEmpty())

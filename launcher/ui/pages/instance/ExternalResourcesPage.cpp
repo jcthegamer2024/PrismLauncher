@@ -39,11 +39,16 @@
 #include "ui_ExternalResourcesPage.h"
 
 #include "DesktopServices.h"
+#include "Json.h"
 #include "minecraft/mod/ResourceFolderModel.h"
 #include "ui/GuiUtil.h"
 #include "ui/glass/GlassTheme.h"
 
 #include <QHeaderView>
+#include <QHelpEvent>
+#include <QSplitter>
+#include <QToolTip>
+#include <QTextDocument>
 #include <QLabel>
 #include <QGridLayout>
 #include <QToolButton>
@@ -62,6 +67,23 @@ class ResourceRowDelegate final : public MultiDecorationItemDelegate {
         auto size = MultiDecorationItemDelegate::sizeHint(option, index);
         size.setHeight(qMax(34, size.height() + 6));
         return size;
+    }
+
+    bool helpEvent(QHelpEvent* event, QAbstractItemView* view, const QStyleOptionViewItem& option, const QModelIndex& index) override
+    {
+        if (MultiDecorationItemDelegate::helpEvent(event, view, option, index))
+            return true;
+        if (!event || !view || !index.isValid() || event->type() != QEvent::ToolTip)
+            return false;
+
+        auto item = option;
+        initStyleOption(&item, index);
+        const QRect available = view->style()->subElementRect(QStyle::SE_ItemViewItemText, &item, view);
+        if (item.text.isEmpty() || item.fontMetrics.horizontalAdvance(item.text) <= available.width())
+            return false;
+
+        QToolTip::showText(event->globalPos(), Qt::convertFromPlainText(item.text), view, option.rect);
+        return true;
     }
 };
 }
@@ -149,6 +171,14 @@ ExternalResourcesPage::ExternalResourcesPage(MinecraftInstance* instance, Resour
 
     resizeEnabledColumn();
 
+    if (Glass::isActive()) {
+        auto* header = m_ui->treeView->header();
+        header->moveSection(header->visualIndex(ResourceFolderModel::ActiveColumn), header->count() - 1);
+        for (const auto column : { ResourceFolderModel::VersionColumn, ResourceFolderModel::DateColumn }) {
+            if (header->sectionResizeMode(column) == QHeaderView::Interactive)
+                header->resizeSection(column, qMax(138, header->sectionSize(column)));
+        }
+    }
     m_model->loadColumns(m_ui->treeView);
     connect(m_ui->filterEdit, &QLineEdit::textChanged, this, &ExternalResourcesPage::filterTextChanged);
     updateActions();
@@ -261,8 +291,22 @@ void ExternalResourcesPage::setupContentToolbar()
 
     grid->addLayout(toolbar, 0, 0);
     grid->addLayout(controls, 1, 0);
-    grid->addWidget(m_listSurface, 2, 0);
-    grid->addWidget(m_ui->frame, 3, 0);
+    if (glass) {
+        auto* split = new QSplitter(Qt::Vertical, m_ui->centralwidget);
+        split->setChildrenCollapsible(false);
+        split->setHandleWidth(9);
+        split->setProperty("glassDiscovery", true);
+        split->addWidget(m_listSurface);
+        m_ui->frame->setResourceDetailsStyle();
+        split->addWidget(m_ui->frame);
+        split->setStretchFactor(0, 1);
+        split->setStretchFactor(1, 0);
+        split->setSizes({ 420, 120 });
+        grid->addWidget(split, 2, 0);
+    } else {
+        grid->addWidget(m_listSurface, 2, 0);
+        grid->addWidget(m_ui->frame, 3, 0);
+    }
     grid->setRowStretch(2, 1);
     m_ui->actionsToolbar->hide();
 

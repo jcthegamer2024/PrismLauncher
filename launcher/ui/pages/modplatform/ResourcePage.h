@@ -19,6 +19,7 @@ class ResourcePage;
 }
 
 class BaseInstance;
+class QLabel;
 
 namespace ResourceDownload {
 
@@ -153,6 +154,10 @@ class ResourcePage : public QWidget, public BasePage {
     ResourceProviderData m_provider;
 
    private:
+    void setupDiscoveryLayout();
+    void setupSearchStatus();
+    QLabel* m_searchStatus = nullptr;
+    QString m_failedSearch;
     bool m_suppressInitialSearch = false;
 };
 

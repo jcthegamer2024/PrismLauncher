@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "GlassTheme.h"
 
+#include <QComboBox>
 #include <QCoreApplication>
+#include <QHBoxLayout>
+#include <QLineEdit>
+#include <QListView>
+#include <QSplitter>
+#include <QTextBrowser>
 #include <QFile>
 #include <QPainter>
 #include <QStyleOptionViewItem>
 #include <QWidget>
 #include <QStyleFactory>
 
+#include "Application.h"
+#include "settings/SettingsObject.h"
 #include "ui/themes/HintOverrideProxyStyle.h"
 
 namespace Glass {
@@ -15,6 +23,13 @@ namespace {
 class Style final : public HintOverrideProxyStyle {
    public:
     using HintOverrideProxyStyle::HintOverrideProxyStyle;
+
+    int styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget, QStyleHintReturn* data) const override
+    {
+        if (hint == SH_UnderlineShortcut)
+            return (QGuiApplication::keyboardModifiers() & Qt::AltModifier) != 0;
+        return HintOverrideProxyStyle::styleHint(hint, option, widget, data);
+    }
 
     int pixelMetric(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const override
     {
@@ -34,17 +49,39 @@ class Style final : public HintOverrideProxyStyle {
 
     void drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter, const QWidget* widget) const override
     {
-        if (element != PE_IndicatorItemViewItemCheck || !widget || !widget->property("glassResourceList").toBool()) {
+        if (element != PE_IndicatorItemViewItemCheck) {
             HintOverrideProxyStyle::drawPrimitive(element, option, painter, widget);
             return;
         }
 
         const bool enabled = option->state.testFlag(State_Enabled);
         const bool on = option->state.testFlag(State_On);
+        const bool partial = option->state.testFlag(State_NoChange);
+        const bool resourceSwitch = widget && widget->property("glassResourceList").toBool();
         const auto track = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         painter->setOpacity(enabled ? 1.0 : 0.55);
+        if (!resourceSwitch) {
+            const qreal size = qMin(16.0, qMin(track.width(), track.height()));
+            const QRectF box(track.center() - QPointF(size / 2, size / 2), QSizeF(size, size));
+            painter->setPen(QPen(on || partial ? Accent : QColor("#767784")));
+            painter->setBrush(on || partial ? ActionFill : QColor("#23242b"));
+            painter->drawRoundedRect(box, 4, 4);
+            if (on || partial) {
+                const auto center = box.center();
+                painter->setPen(QPen(Qt::white, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                if (partial) {
+                    painter->drawLine(center - QPointF(3.5, 0), center + QPointF(3.5, 0));
+                } else {
+                    const QPointF mark[]{ center + QPointF(-3.8, 0), center + QPointF(-1, 2.6), center + QPointF(3.9, -2.8) };
+                    painter->drawPolyline(mark, 3);
+                }
+            }
+            painter->restore();
+            return;
+        }
+
         painter->setPen(QPen(on ? Accent : QColor("#666772")));
         painter->setBrush(on ? ActionFill : QColor("#383941"));
         painter->drawRoundedRect(track, 8, 8);
@@ -54,6 +91,45 @@ class Style final : public HintOverrideProxyStyle {
         painter->restore();
     }
 };
+}
+
+bool isActive()
+{
+    auto* app = APPLICATION_DYN;
+    return app && app->settings() && app->settings()->get("ApplicationTheme").toString() == QLatin1String(ThemeId);
+}
+
+void arrangeDiscovery(QHBoxLayout* toolbar, QLineEdit* search, QComboBox* sort, QSplitter* splitter, QListView* results, QTextBrowser* details)
+{
+    toolbar->removeWidget(search);
+    toolbar->insertWidget(0, search, 1);
+    toolbar->insertWidget(1, sort);
+    toolbar->setSpacing(7);
+
+    search->setClearButtonEnabled(true);
+    search->setMinimumWidth(120);
+    search->setAccessibleName(QCoreApplication::translate("Glass", "Search projects"));
+    search->addAction(icon(QStringLiteral("search")), QLineEdit::LeadingPosition);
+    sort->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    sort->setMinimumContentsLength(13);
+    sort->setMaximumWidth(200);
+    QObject::connect(sort, &QComboBox::currentTextChanged, sort, &QWidget::setToolTip);
+    sort->setAccessibleName(QCoreApplication::translate("Glass", "Sort results"));
+
+    splitter->setProperty("glassDiscovery", true);
+    splitter->setHandleWidth(10);
+    splitter->setStretchFactor(0, 0);
+    splitter->setStretchFactor(1, 3);
+    splitter->setStretchFactor(2, 2);
+    splitter->setSizes({ 190, 430, 320 });
+    results->setProperty("glassDiscoveryResults", true);
+    results->setMinimumWidth(200);
+    results->setMouseTracking(true);
+    results->setIconSize({ 40, 40 });
+    results->setAlternatingRowColors(false);
+    details->setProperty("glassDiscoveryDetails", true);
+    details->setMinimumWidth(190);
+    details->document()->setDocumentMargin(13);
 }
 
 const QPixmap& landscapes()
@@ -117,6 +193,9 @@ QPalette Theme::colorScheme()
     palette.setColor(QPalette::HighlightedText, Qt::white);
     palette.setColor(QPalette::Link, Accent.lighter(116));
     palette.setColor(QPalette::LinkVisited, Accent);
-    return fadeInactive(palette, 0.56, QColor("#222327"));
+    palette = fadeInactive(palette, 0.56, QColor("#222327"));
+    for (auto role : { QPalette::WindowText, QPalette::Text, QPalette::ButtonText })
+        palette.setColor(QPalette::Disabled, role, QColor("#9b98a5"));
+    return palette;
 }
 }

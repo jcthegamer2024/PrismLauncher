@@ -63,7 +63,7 @@ class PageContainer : public QWidget, public BasePageContainer {
     void addButtons(QLayout* buttons);
 
     void useSidebarStyle(bool sidebar);
-    void useSegmentedNavigation(const QStringList& primaryPages);
+    void useSegmentedNavigation(const QStringList& primaryPages, bool showPageTitle = true);
 
     void setSaveOnPageChange(bool save) { m_saveOnPageChange = save; }
 
@@ -93,7 +93,7 @@ class PageContainer : public QWidget, public BasePageContainer {
 
     void changeEvent(QEvent*) override;
 
-    void hidePageList() { m_pageList->hide(); }
+    void hidePageList();
 
    private:
     void createUI();

@@ -34,6 +34,7 @@
  *      limitations under the License.
  */
 
+#include "ui/glass/GlassTheme.h"
 #include "ModrinthPage.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
@@ -61,6 +62,9 @@ ModrinthPage::ModrinthPage(NewInstanceDialog* dialog, QWidget* parent)
 {
     m_ui->setupUi(this);
     createFilterWidget();
+    if (Glass::isActive())
+        Glass::arrangeDiscovery(m_ui->horizontalLayout, m_ui->searchEdit, m_ui->sortByBox, m_ui->splitter, m_ui->packView,
+                                m_ui->packDescription);
 
     m_ui->packView->setModel(m_model);
 

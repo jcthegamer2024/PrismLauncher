@@ -71,6 +71,19 @@ InfoFrame::InfoFrame(QWidget* parent) : QFrame(parent), ui(new Ui::InfoFrame)
     updateHiddenState();
 }
 
+void InfoFrame::setResourceDetailsStyle()
+{
+    setObjectName(QStringLiteral("glassResourceDetails"));
+    setMinimumHeight(96);
+    setMaximumHeight(250);
+    layout()->setContentsMargins(10, 8, 8, 8);
+    layout()->setSpacing(8);
+    ui->verticalLayout->setContentsMargins(4, 1, 5, 1);
+    ui->verticalLayout->setSpacing(4);
+    ui->iconLabel->setAlignment(Qt::AlignTop);
+    ui->scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+}
+
 InfoFrame::~InfoFrame()
 {
     delete ui;

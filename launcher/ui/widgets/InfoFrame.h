@@ -52,6 +52,7 @@ class InfoFrame : public QFrame {
    public:
     InfoFrame(QWidget* parent = nullptr);
     ~InfoFrame() override;
+    void setResourceDetailsStyle();
 
     void setName(QString text = {});
     void setDescription(QString text = {});

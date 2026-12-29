@@ -1265,27 +1265,14 @@ bool Application::createSetupWizard()
     bool wizardRequired = javaRequired || languageRequired || pasteInterventionRequired || themeInterventionRequired || askjava || login;
     if (wizardRequired) {
         const bool darkMode = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
-        // set default theme after going into theme wizard
+        if (!validWidgets) {
+            settings()->set("ApplicationTheme", QString::fromLatin1(Glass::ThemeId));
+        }
         if (!validIcons) {
             const bool useLightIcons = darkMode || settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId);
-            QString defaultIconTheme;
-            if (QApplication::style()->name() == "breeze") {
-                defaultIconTheme = useLightIcons ? "breeze_dark" : "breeze_light";
-            } else {
-                defaultIconTheme = useLightIcons ? "flat_white" : "flat";
-            }
-
-            settings()->set("IconTheme", defaultIconTheme);
-        }
-        if (!validWidgets) {
-#if defined(Q_OS_LINUX)
-            const QString style = "system";
-#else
-            const QString style = darkMode ? QStringLiteral("dark") : QStringLiteral("bright");
-
-#endif
-
-            settings()->set("ApplicationTheme", style);
+            const bool usesBreeze = QApplication::style()->name() == "breeze";
+            settings()->set("IconTheme", usesBreeze ? (useLightIcons ? "breeze_dark" : "breeze_light")
+                                                   : (useLightIcons ? "flat_white" : "flat"));
         }
 
         m_themeManager->applyCurrentlySelectedTheme(true);

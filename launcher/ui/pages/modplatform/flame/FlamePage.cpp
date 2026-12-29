@@ -33,6 +33,7 @@
  *      limitations under the License.
  */
 
+#include "ui/glass/GlassTheme.h"
 #include "FlamePage.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/ResourceAPI.h"
@@ -93,6 +94,9 @@ FlamePage::FlamePage(NewInstanceDialog* dialog, QWidget* parent)
     m_ui->packView->setItemDelegate(new ProjectItemDelegate(this));
     m_ui->packDescription->setMetaEntry("FlamePacks");
     createFilterWidget();
+    if (Glass::isActive())
+        Glass::arrangeDiscovery(m_ui->horizontalLayout, m_ui->searchEdit, m_ui->sortByBox, m_ui->splitter, m_ui->packView,
+                                m_ui->packDescription);
 }
 
 FlamePage::~FlamePage()

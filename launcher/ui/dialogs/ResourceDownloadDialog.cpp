@@ -49,6 +49,7 @@
 #include "modplatform/flame/FlameAPI.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
 #include "ui/widgets/PageContainer.h"
+#include "ui/glass/GlassTheme.h"
 
 namespace ResourceDownload {
 
@@ -145,6 +146,18 @@ void ResourceDownloadDialog::initializeContainer()
     m_verticalLayout.addWidget(m_container);
 
     m_container->addButtons(&m_buttons);
+    if (Glass::isActive()) {
+        QStringList providers;
+        for (auto* page : m_container->getPages())
+            providers.append(page->id());
+        m_container->useSegmentedNavigation(providers, false);
+        auto* review = m_buttons.button(QDialogButtonBox::Ok);
+        review->setProperty("glassPrimary", true);
+        review->setDefault(false);
+        review->setAutoDefault(false);
+        review->setText(tr("Review downloads"));
+        resize(qMax(width(), 820), qMax(height(), 520));
+    }
 
     connect(m_container, &PageContainer::selectedPageChanged, this, &ResourceDownloadDialog::selectedPageChanged);
 }
@@ -300,12 +313,15 @@ void ResourceDownloadDialog::removeResource(const QString& packName)
 
 void ResourceDownloadDialog::setButtonStatus()
 {
-    auto selected = false;
+    qsizetype selected = 0;
     for (auto* page : m_container->getPages()) {
         auto* res = static_cast<ResourcePage*>(page);
-        selected = selected || res->hasSelectedPacks();
+        selected += res->selectedPacks().size();
     }
-    m_buttons.button(QDialogButtonBox::Ok)->setEnabled(selected);
+    auto* review = m_buttons.button(QDialogButtonBox::Ok);
+    review->setEnabled(selected > 0);
+    if (Glass::isActive())
+        review->setText(selected > 0 ? tr("Review downloads (%n)", "", selected) : tr("Review downloads"));
 }
 
 QList<ResourceDownloadDialog::DownloadTaskPtr> ResourceDownloadDialog::getTasks()

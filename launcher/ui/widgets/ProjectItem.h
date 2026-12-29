@@ -20,6 +20,7 @@ class ProjectItemDelegate final : public QStyledItemDelegate {
    public:
     ProjectItemDelegate(QWidget* parent);
 
+    QSize sizeHint(const QStyleOptionViewItem&, const QModelIndex&) const override;
     void paint(QPainter*, const QStyleOptionViewItem&, const QModelIndex&) const override;
 
     bool editorEvent(QEvent* event, QAbstractItemModel* model, const QStyleOptionViewItem& option, const QModelIndex& index) override;
@@ -28,5 +29,6 @@ class ProjectItemDelegate final : public QStyledItemDelegate {
     void checkboxClicked(const QModelIndex& index);
 
    private:
+    void paintGlass(QPainter* painter, const QStyleOptionViewItem& opt, const QModelIndex& index) const;
     QStyleOptionViewItem makeCheckboxStyleOption(const QStyleOptionViewItem& opt, const QStyle* style) const;
 };

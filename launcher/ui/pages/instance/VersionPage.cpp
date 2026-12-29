@@ -38,6 +38,7 @@
  *      limitations under the License.
  */
 
+#include "ui/glass/GlassTheme.h"
 #include "Application.h"
 
 #include <QAbstractItemModel>
@@ -135,6 +136,9 @@ VersionPage::VersionPage(MinecraftInstance* inst, QWidget* parent)
     ui->setupUi(this);
 
     ui->toolBar->insertSpacer(ui->actionReload);
+    if (APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId))
+        ui->toolBar->useCompactLayout({ ui->actionInstall_Loader, ui->actionChange_version });
+
 
     m_profile = m_inst->getPackProfile();
 

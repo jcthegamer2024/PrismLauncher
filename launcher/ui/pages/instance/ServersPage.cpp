@@ -35,6 +35,7 @@
  *      limitations under the License.
  */
 
+#include "ui/glass/GlassTheme.h"
 #include "ServersPage.h"
 #include "Application.h"
 #include "ServerPingTask.h"
@@ -571,6 +572,9 @@ class ServersModel : public QAbstractListModel {
 ServersPage::ServersPage(MinecraftInstance* inst, QWidget* parent) : QMainWindow(parent), ui(new Ui::ServersPage), m_inst(inst)
 {
     ui->setupUi(this);
+    if (APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId))
+        ui->toolBar->useCompactLayout({ ui->actionAdd, ui->actionJoin });
+
 
     m_model = new ServersModel(inst->gameRoot(), this);
     ui->serversView->setIconSize(QSize(64, 64));

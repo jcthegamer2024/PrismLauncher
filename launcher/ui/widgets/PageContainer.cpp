@@ -44,10 +44,12 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
+#include <QMenu>
 #include <QPushButton>
 #include <QSortFilterProxyModel>
 #include <QStackedLayout>
 #include <QStyledItemDelegate>
+#include <QToolButton>
 #include <QUrl>
 #include <utility>
 
@@ -144,7 +146,7 @@ const QList<BasePage*>& PageContainer::getPages() const
 void PageContainer::refreshContainer()
 {
     m_proxyModel->invalidate();
-    if (!m_currentPage->shouldDisplay()) {
+    if (!m_currentPage || !m_currentPage->shouldDisplay()) {
         auto index = m_proxyModel->index(0, 0);
         if (index.isValid()) {
             m_pageList->setCurrentIndex(index);
@@ -179,7 +181,7 @@ void PageContainer::createUI()
 
     m_layout = new QGridLayout;
     m_layout->addLayout(headerHLayout, 0, 1, 1, 1);
-    m_layout->addWidget(m_pageList, 0, 0, 3, 1);
+    m_layout->addWidget(m_pageList, 0, 0, 4, 1);
     m_layout->addLayout(m_pageStack, 1, 1, 1, 1);
     m_layout->setColumnStretch(1, 4);
     m_layout->setContentsMargins(0, 0, 0, 0);
@@ -199,17 +201,91 @@ void PageContainer::retranslate()
 
 void PageContainer::addButtons(QWidget* buttons)
 {
-    m_layout->addWidget(buttons, 2, 1, 1, 2);
+    m_layout->addWidget(buttons, 3, 1, 1, 2);
 }
 
 void PageContainer::addButtons(QLayout* buttons)
 {
-    m_layout->addLayout(buttons, 2, 1, 1, 2);
+    m_layout->addLayout(buttons, 3, 1, 1, 2);
 }
 
 void PageContainer::useSidebarStyle(bool sidebar)
 {
     m_pageList->setProperty("_kde_side_panel_view", sidebar);
+}
+
+void PageContainer::useSegmentedNavigation(const QStringList& primaryPages)
+{
+    m_pageList->hide();
+    auto* bar = new QWidget(this);
+    bar->setObjectName(QStringLiteral("pageSegments"));
+    auto* row = new QHBoxLayout(bar);
+    row->setContentsMargins(4, 4, 4, 4);
+    row->setSpacing(3);
+
+    const auto makeButton = [bar, row] {
+        auto* button = new QToolButton(bar);
+        button->setProperty("glassButton", true);
+        button->setFocusPolicy(Qt::StrongFocus);
+        row->addWidget(button);
+        return button;
+    };
+    for (const auto& id : primaryPages) {
+        auto* page = getPage(id);
+        if (!page)
+            continue;
+        auto* button = makeButton();
+        button->setCheckable(true);
+        const auto sync = [button, page](BasePage* selected) {
+            button->setVisible(page->shouldDisplay());
+            button->setText(page->displayName());
+            button->setChecked(selected == page);
+        };
+        sync(m_currentPage);
+        connect(this, &PageContainer::selectedPageChanged, button, [sync](BasePage*, BasePage* selected) { sync(selected); });
+        connect(m_proxyModel, &QAbstractItemModel::layoutChanged, button, [this, sync] { sync(m_currentPage); });
+        connect(m_proxyModel, &QAbstractItemModel::modelReset, button, [this, sync] { sync(m_currentPage); });
+        connect(button, &QToolButton::clicked, this, [this, button, page, id] {
+            selectPage(id);
+            button->setChecked(m_currentPage == page);
+        });
+    }
+
+    auto* more = makeButton();
+    more->setText(tr("More Pages"));
+    more->setCheckable(true);
+    more->setChecked(m_currentPage && !primaryPages.contains(m_currentPage->id()));
+    more->setPopupMode(QToolButton::InstantPopup);
+    auto* menu = new QMenu(more);
+    more->setMenu(menu);
+    connect(this, &PageContainer::selectedPageChanged, more, [more, primaryPages](BasePage*, BasePage* selected) {
+        more->setChecked(selected && !primaryPages.contains(selected->id()));
+    });
+    connect(menu, &QMenu::aboutToShow, this, [this, menu, primaryPages] {
+        menu->clear();
+        for (auto* page : getPages()) {
+            const auto id = page->id();
+            if (!page->shouldDisplay() || primaryPages.contains(id))
+                continue;
+            auto* action = menu->addAction(page->displayName());
+            action->setCheckable(true);
+            action->setChecked(page == m_currentPage);
+            connect(action, &QAction::triggered, this, [this, id] { selectPage(id); });
+        }
+    });
+
+    auto* header = static_cast<QHBoxLayout*>(m_layout->itemAtPosition(0, 1)->layout());
+    header->removeWidget(m_header);
+    header->addWidget(bar);
+    header->addStretch();
+    m_layout->removeItem(m_pageStack);
+    m_layout->addWidget(m_header, 1, 1);
+    m_layout->addLayout(m_pageStack, 2, 1);
+    m_layout->setRowStretch(2, 1);
+    m_layout->setContentsMargins(16, 0, 16, 12);
+    m_layout->setHorizontalSpacing(0);
+    m_layout->setVerticalSpacing(10);
+    row->itemAt(0)->widget()->setFocus();
 }
 
 void PageContainer::showPage(int row)
@@ -250,8 +326,8 @@ void PageContainer::currentChanged(const QModelIndex& current)
 {
     int selectedIndex = current.isValid() ? m_proxyModel->mapToSource(current).row() : -1;
 
-    Q_ASSERT(selectedIndex < m_model->pages().size() && selectedIndex >= 0);
-
+    if (selectedIndex < 0)
+        return;
     auto* selected = m_model->pages().at(selectedIndex);
     auto* previous = m_currentPage;
 

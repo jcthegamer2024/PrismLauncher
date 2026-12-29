@@ -231,8 +231,8 @@ LibraryShell::LibraryShell(InstanceView* view, InstanceProxyModel* model, Librar
     panel->setObjectName(QStringLiteral("glassDetails"));
     panel->setAttribute(Qt::WA_StyledBackground);
     auto* details = new QVBoxLayout(panel);
-    details->setContentsMargins(10, 11, 10, 10);
-    details->setSpacing(2);
+    details->setContentsMargins(13, 13, 13, 12);
+    details->setSpacing(3);
     auto* identity = new QHBoxLayout;
     auto* changeIcon = bind(m_actions.changeIcon);
     changeIcon->setObjectName(QStringLiteral("glassInstanceIcon"));
@@ -319,12 +319,18 @@ LibraryShell::LibraryShell(InstanceView* view, InstanceProxyModel* model, Librar
     scroll->viewport()->setAutoFillBackground(false);
     content->addWidget(scroll);
 
-    auto* footer = new QHBoxLayout;
-    footer->setContentsMargins(5, 0, 0, 0);
+    auto* footerSurface = new QWidget;
+    footerSurface->setObjectName(QStringLiteral("glassFooter"));
+    auto* footer = new QHBoxLayout(footerSurface);
+    footer->setContentsMargins(9, 3, 5, 3);
     footer->setSpacing(8);
     m_count = label({}, "glassCount", true);
     footer->addWidget(m_count);
-    footer->addStretch(1);
+    m_status = new QWidget;
+    auto* status = new QHBoxLayout(m_status);
+    status->setContentsMargins(6, 0, 0, 0);
+    status->setSpacing(12);
+    footer->addWidget(m_status, 2);
     m_news = new QWidget;
     auto* news = new QHBoxLayout(m_news);
     news->setContentsMargins(0, 0, 0, 0);
@@ -343,7 +349,7 @@ LibraryShell::LibraryShell(InstanceView* view, InstanceProxyModel* model, Librar
     moreNews->setMinimumHeight(27);
     news->addWidget(moreNews);
     footer->addWidget(m_news, 3);
-    body->addLayout(footer);
+    body->addWidget(footerSurface);
     connect(m_model, &QAbstractItemModel::rowsInserted, this, &LibraryShell::updateCount);
     connect(m_model, &QAbstractItemModel::rowsRemoved, this, &LibraryShell::updateCount);
     connect(m_model, &QAbstractItemModel::modelReset, this, &LibraryShell::updateCount);
@@ -423,6 +429,18 @@ void LibraryShell::setNewsVisible(bool visible)
     m_news->setVisible(visible);
 }
 
+void LibraryShell::attachStatus(QLabel* description, QLabel* playtime)
+{
+    m_status->layout()->addWidget(description);
+    m_status->layout()->addWidget(playtime);
+    description->show();
+}
+
+void LibraryShell::setStatusVisible(bool visible)
+{
+    m_status->setVisible(visible);
+}
+
 void LibraryShell::setNews(const QString& headline, bool available)
 {
     m_headline->setText(headline);
@@ -449,10 +467,13 @@ void LibraryShell::updateGrid()
         return;
     const int space = m_compact ? 7 : 10;
     const int available = m_view->width() - 10 - space - m_view->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, m_view);
-    const int columns = m_compact ? 1 : qBound(1, available / 295, 3);
-    const int width = qMax(1, (available - (columns - 1) * space) / columns);
+    constexpr int minimumCardWidth = 234;
+    constexpr int maximumCardWidth = 340;
+    const int columns = m_compact ? 1 : qBound(1, (available + space) / (minimumCardWidth + space), 4);
+    const int slotWidth = qMax(1, (available - (columns - 1) * space) / columns);
+    const int width = m_compact ? slotWidth : qMin(maximumCardWidth, slotWidth);
     m_cards->setMetrics(width, m_compact);
-    m_view->setGridMetrics(width, space);
+    m_view->setGridMetrics(width, space, columns);
 }
 
 void LibraryShell::updateResponsiveLayout()
@@ -551,7 +572,7 @@ void LibraryShell::paintEvent(QPaintEvent*)
         lowRes.fill(QColor("#191a1e"));
         QPainter ambient(&lowRes);
         QRadialGradient violet(QPointF(37, 2), 32);
-        violet.setColorAt(0, QColor(83, 58, 121, 40));
+        violet.setColorAt(0, QColor(83, 68, 104, 23));
         violet.setColorAt(1, QColor(83, 58, 121, 0));
         ambient.fillRect(lowRes.rect(), violet);
         ambient.end();

@@ -63,6 +63,7 @@ class PageContainer : public QWidget, public BasePageContainer {
     void addButtons(QLayout* buttons);
 
     void useSidebarStyle(bool sidebar);
+    void useSegmentedNavigation(const QStringList& primaryPages);
 
     void setSaveOnPageChange(bool save) { m_saveOnPageChange = save; }
 

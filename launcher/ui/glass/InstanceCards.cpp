@@ -103,7 +103,7 @@ void InstanceCards::clearMetadataCache()
 
 QSize InstanceCards::sizeHint(const QStyleOptionViewItem&, const QModelIndex&) const
 {
-    return { m_width, m_compact ? FooterHeight : FooterHeight + qBound(69, m_width * 21 / 100, 102) };
+    return { m_width, m_compact ? FooterHeight : FooterHeight + qMax(1, m_width * 9 / 25) };
 }
 
 InstanceCards::Control InstanceCards::controlAt(const QRect& rect, const QPoint& point)
@@ -199,7 +199,7 @@ void InstanceCards::paint(QPainter* painter, const QStyleOptionViewItem& option,
     painter->drawText(titleBounds, Qt::AlignVCenter, painter->fontMetrics().elidedText(opt.text, Qt::ElideRight, titleBounds.width()));
 
     QFont small(opt.font);
-    small.setPointSizeF(qMax(9.0, small.pointSizeF() - 1.0));
+    small.setPointSizeF(qMax(8.0, small.pointSizeF() - 1.5));
     painter->setFont(small);
     QRect badges(titleBounds.left(), rect.bottom() - 26, titleBounds.width(), 17);
     drawChip(*painter, badges, info.version);

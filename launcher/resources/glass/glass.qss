@@ -90,3 +90,36 @@ QToolButton#glassEditorLaunch:hover { background: #8258ca; }
 QToolButton#glassEditorLaunch:focus { border: 1px solid @accent; }
 QToolButton#glassEditorLaunch:disabled { background: #2e2a35; color: #918b9b; }
 QToolButton#glassEditorLaunch::menu-button { width: 21px; border-left: 1px solid #593b89; }
+
+QWidget#glassFooter, QWidget#glassEditorHeader {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #28292f, stop:1 #222328);
+}
+QWidget#glassFooter { border-radius: 8px; }
+QWidget#glassFooter QLabel { color: #bdbbc6; font-size: 12px; }
+QWidget#glassEditorHeader { border-bottom: 1px solid #34353c; }
+QWidget#pageSegments { background: #25262c; border-radius: 9px; }
+QWidget#pageSegments QToolButton { min-height: 22px; padding: 3px 9px; }
+QWidget#pageSegments QToolButton::menu-indicator { subcontrol-origin: padding; subcontrol-position: right center; }
+QWidget#pageSegments QToolButton:checked { color: #f6efff; }
+QWidget#glassResourceSurface { background: #303137; border-radius: 9px; }
+QTreeView[glassResourceList="true"] {
+    background: #202126; alternate-background-color: #232429;
+    border: 0; border-radius: 8px; selection-background-color: #413053;
+}
+QTreeView[glassResourceList="true"]::item:hover:!selected { background: #2c2d35; }
+QTreeView[glassResourceList="true"] QHeaderView::section { padding: 7px 6px; color: #c3c0cd; }
+QLabel#glassEmptyTitle { font-size: 16px; font-weight: 650; }
+QToolButton[glassToolbarButton="true"] { background: #292a31; min-height: 20px; }
+QToolButton[glassSplitButton="true"], QToolButton[glassOverflowButton="true"] { padding-right: 19px; }
+QToolButton[glassOverflowButton="true"]::menu-indicator { subcontrol-origin: padding; subcontrol-position: right center; }
+QToolButton[glassToolbarButton="true"][glassPrimary="true"] { background: @action; }
+QToolButton[glassToolbarButton="true"][glassPrimary="true"]:hover { background: #8258ca; }
+QToolButton[glassToolbarButton="true"][glassPrimary="true"]:disabled { background: #2e2a35; }
+QDialog, QMessageBox { background: #1b1c20; }
+QGroupBox { border: 1px solid #35363d; border-radius: 8px; margin-top: 10px; padding-top: 8px; }
+QGroupBox::title { subcontrol-origin: margin; left: 9px; padding: 0 4px; }
+QListView#pageNavigation { background: #222327; border: 0; padding: 6px; }
+QListView#pageNavigation::item { min-height: 24px; padding: 3px 6px; border-radius: 6px; }
+QListView#pageNavigation::item:hover:!selected { background: #303137; }
+QListView#pageNavigation::item:selected { background: #3a2d4d; }
+QToolBar[glassCompactBar="true"] { background: transparent; padding-bottom: 6px; }

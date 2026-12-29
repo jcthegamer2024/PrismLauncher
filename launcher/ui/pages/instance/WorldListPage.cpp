@@ -35,6 +35,7 @@
  *      limitations under the License.
  */
 
+#include "ui/glass/GlassTheme.h"
 #include "WorldListPage.h"
 #include "AssertHelpers.h"
 #include "Commandline.h"
@@ -119,6 +120,9 @@ WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget
     m_ui->setupUi(this);
 
     m_ui->toolBar->insertSpacer(m_ui->actionRefresh);
+    if (APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId))
+        m_ui->toolBar->useCompactLayout({ m_ui->actionAdd, m_ui->actionData_Packs });
+
 
     auto* proxy = new WorldListProxyModel(this);
     proxy->setSortCaseSensitivity(Qt::CaseInsensitive);

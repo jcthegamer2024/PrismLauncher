@@ -7,6 +7,7 @@
 #include "minecraft/MinecraftInstance.h"
 #include "ui/pages/BasePage.h"
 
+class QLabel;
 class ResourceFolderModel;
 
 namespace Ui {
@@ -37,6 +38,7 @@ class ExternalResourcesPage : public QMainWindow, public BasePage {
     void retranslate() override;
 
    protected:
+    void showEvent(QShowEvent* event) override;
     bool event(QEvent* ev) override;
     bool eventFilter(QObject* obj, QEvent* ev) override;
     bool listFilter(QKeyEvent* keyEvent);
@@ -69,8 +71,13 @@ class ExternalResourcesPage : public QMainWindow, public BasePage {
     void unlockUpdates();
 
    private:
+    void setupContentToolbar();
+    void updateEmptyState();
     void updateCounts();
     void resizeEnabledColumn();
+    QWidget* m_listSurface = nullptr;
+    QLabel* m_emptyTitle = nullptr;
+    QLabel* m_emptyHint = nullptr;
 
    protected:
     MinecraftInstance* m_instance = nullptr;

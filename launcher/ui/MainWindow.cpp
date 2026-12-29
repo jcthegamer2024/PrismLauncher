@@ -501,7 +501,10 @@ QMenu* MainWindow::createPopupMenu()
 }
 void MainWindow::setStatusBarVisibility(bool state)
 {
-    statusBar()->setVisible(state);
+    const bool glass = m_glass && !m_glass->isHidden();
+    statusBar()->setVisible(state && !glass);
+    if (m_glass)
+        m_glass->setStatusVisible(state);
     APPLICATION->settings()->set("StatusBarVisible", state);
 }
 void MainWindow::lockToolbars(bool state)
@@ -646,6 +649,10 @@ void MainWindow::updateAppearance()
         ui->newsToolBar->setFixedSize(0, 0);
         ui->horizontalLayout->removeWidget(view);
         m_glass->attachView();
+        statusBar()->removeWidget(m_statusLeft);
+        statusBar()->removeWidget(m_statusCenter);
+        m_glass->attachStatus(m_statusLeft, m_statusCenter);
+        setStatusBarVisibility(ui->actionToggleStatusBar->isChecked());
         m_glass->setDetailsVisible(!ui->instanceToolBar->isHidden());
         m_glass->setNewsVisible(!ui->newsToolBar->isHidden());
         m_glass->setNews(newsLabel->text(), newsLabel->isEnabled());
@@ -654,6 +661,10 @@ void MainWindow::updateAppearance()
             resize(1240, 770);
     } else {
         m_glass->detachView();
+        statusBar()->addPermanentWidget(m_statusLeft, 1);
+        statusBar()->addPermanentWidget(m_statusCenter, 0);
+        m_statusLeft->show();
+        setStatusBarVisibility(ui->actionToggleStatusBar->isChecked());
         ui->horizontalLayout->addWidget(view);
         view->show();
         ui->mainToolBar->setMaximumSize(m_mainToolBarMaximum);
@@ -663,6 +674,7 @@ void MainWindow::updateAppearance()
         ui->newsToolBar->setMaximumSize(m_newsToolBarMaximum);
         ui->newsToolBar->setMinimumSize(m_newsToolBarMinimum);
     }
+    updateStatusCenter();
     view->setFocus();
 }
 

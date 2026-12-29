@@ -36,6 +36,8 @@ class LibraryShell final : public QWidget {
     void setInstance(BaseInstance* instance);
     void setDetailsVisible(bool visible);
     void setNewsVisible(bool visible);
+    void attachStatus(QLabel* description, QLabel* playtime);
+    void setStatusVisible(bool visible);
     void setNews(const QString& headline, bool available);
 
    signals:
@@ -59,6 +61,7 @@ class LibraryShell final : public QWidget {
     InstanceCards* m_cards;
     QAbstractItemDelegate* m_originalDelegate;
     QVBoxLayout* m_shelfLayout;
+    QWidget* m_status;
     QWidget *m_headingText, *m_details, *m_panel, *m_emptyDetails, *m_news;
     QLabel *m_instanceName, *m_version, *m_count;
     QLineEdit* m_search;

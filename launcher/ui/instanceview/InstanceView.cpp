@@ -247,7 +247,8 @@ QString InstanceView::groupNameAt(const QPoint& point)
 
 int InstanceView::calculateItemsPerRow() const
 {
-    return qMax(1, contentWidth() / (itemWidth() + m_spacing));
+    const int columns = qMax(1, contentWidth() / (itemWidth() + m_spacing));
+    return m_maximumColumns > 0 ? qMin(columns, m_maximumColumns) : columns;
 }
 
 int InstanceView::contentWidth() const
@@ -566,8 +567,11 @@ void InstanceView::paintEvent(QPaintEvent* event)
 #endif
 }
 
-void InstanceView::setGridMetrics(int width, int spacing)
+void InstanceView::setGridMetrics(int width, int spacing, int maximumColumns)
 {
+    if (m_itemWidth == width && m_spacing == spacing && m_maximumColumns == maximumColumns)
+        return;
+    m_maximumColumns = maximumColumns;
     m_itemWidth = width;
     m_spacing = spacing;
     m_currentItemsPerRow = calculateItemsPerRow();

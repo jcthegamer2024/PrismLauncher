@@ -39,14 +39,19 @@
 
 #include <QCloseEvent>
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QTimer>
+#include <QVBoxLayout>
 
+#include "ui/glass/GlassTheme.h"
+#include "ui/glass/InstanceCards.h"
 #include "ui/widgets/PageContainer.h"
 
 #include "InstancePageProvider.h"
+#include "minecraft/PackProfile.h"
 
 #include "icons/IconList.h"
 
@@ -64,19 +69,78 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         setWindowTitle(windowTitle);
     }
 
+    const bool glass = APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId);
+    QHBoxLayout* identity = nullptr;
+
     // Add page container
     {
         auto provider = std::make_shared<InstancePageProvider>(m_instance);
         m_container = new PageContainer(provider.get(), "console", this);
         m_container->setParentContainer(this);
         m_container->setSaveOnPageChange(true);
-        setCentralWidget(m_container);
+        if (glass) {
+            auto* content = new QWidget(this);
+            auto* layout = new QVBoxLayout(content);
+            layout->setContentsMargins(0, 0, 0, 0);
+            layout->setSpacing(8);
+
+            auto* header = new QWidget(content);
+            header->setObjectName(QStringLiteral("glassEditorHeader"));
+            identity = new QHBoxLayout(header);
+            identity->setContentsMargins(16, 12, 16, 12);
+            identity->setSpacing(10);
+            auto* back = new QPushButton(tr("Library"), header);
+            back->setIcon(Glass::icon(QStringLiteral("home")));
+            back->setToolTip(tr("Close the instance editor and return to the library"));
+            connect(back, &QPushButton::clicked, this, &QMainWindow::close);
+            identity->addWidget(back);
+
+            auto* badge = new QLabel(header);
+            identity->addWidget(badge);
+            auto* labels = new QVBoxLayout;
+            labels->setSpacing(2);
+            auto* name = new QLabel(header);
+            name->setTextFormat(Qt::PlainText);
+            name->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+            name->setObjectName(QStringLiteral("glassHeading"));
+            auto* version = new QLabel(header);
+            version->setTextFormat(Qt::PlainText);
+            version->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+            version->setProperty("glassMuted", true);
+            labels->addWidget(name);
+            labels->addWidget(version);
+            identity->addLayout(labels, 1);
+            const auto updateIdentity = [this, badge, name, version] {
+                const auto icon = APPLICATION->icons()->getIcon(m_instance->iconKey());
+                badge->setPixmap(icon.pixmap(QSize(40, 40), badge->devicePixelRatioF()));
+                setWindowIcon(icon);
+                setWindowTitle(tr("Instance Editor — %1").arg(m_instance->name()));
+                name->setText(m_instance->name());
+                const auto info = Glass::instanceInfo(m_instance);
+                QStringList metadata;
+                if (!info.version.isEmpty())
+                    metadata.append(tr("Minecraft %1").arg(info.version));
+                if (!info.loader.isEmpty())
+                    metadata.append(info.loader);
+                version->setText(metadata.join(QStringLiteral(" · ")));
+            };
+            updateIdentity();
+            connect(m_instance, &BaseInstance::propertiesChanged, this, updateIdentity);
+            connect(m_instance->getPackProfile(), &QAbstractItemModel::dataChanged, this, updateIdentity);
+            connect(m_instance->getPackProfile(), &QAbstractItemModel::modelReset, this, updateIdentity);
+            layout->addWidget(header);
+            layout->addWidget(m_container, 1);
+            m_container->useSegmentedNavigation({ "version", "mods", "resourcepacks", "worlds", "console" });
+            setCentralWidget(content);
+        } else {
+            setCentralWidget(m_container);
+        }
         setContentsMargins(0, 0, 0, 0);
     }
 
     // Add custom buttons to the page container layout.
     {
-        auto horizontalLayout = new QHBoxLayout(this);
+        auto horizontalLayout = new QHBoxLayout;
         horizontalLayout->setObjectName(QStringLiteral("horizontalLayout"));
         horizontalLayout->setContentsMargins(0, 0, 6, 6);
 
@@ -91,16 +155,20 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         m_launchButton = new QToolButton(this);
         m_launchButton->setObjectName(QStringLiteral("glassEditorLaunch"));
         m_launchButton->setText(tr("&Launch"));
+        if (glass) {
+            m_launchButton->setIcon(Glass::icon(QStringLiteral("play")));
+            m_launchButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        }
         m_launchButton->setToolTip(tr("Launch the instance"));
         m_launchButton->setPopupMode(QToolButton::MenuButtonPopup);
-        m_launchButton->setMinimumWidth(80);  // HACK!!
-        horizontalLayout->addWidget(m_launchButton);
+        m_launchButton->setMinimumWidth(glass ? 105 : 80);
+        (identity ? identity : horizontalLayout)->addWidget(m_launchButton);
         connect(m_launchButton, &QPushButton::clicked, this, [this] { APPLICATION->launch(m_instance); });
 
         m_restartButton = new QPushButton(this);
         m_restartButton->setText(tr("&Restart"));
         m_restartButton->setToolTip(tr("Restart the running instance"));
-        horizontalLayout->addWidget(m_restartButton);
+        (identity ? identity : horizontalLayout)->addWidget(m_restartButton);
         connect(m_restartButton, &QPushButton::clicked, this, &InstanceWindow::restartInstance);
 
         m_restartButton->hide();
@@ -109,7 +177,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         m_killButton->setText(tr("&Kill"));
         m_killButton->setToolTip(tr("Kill the running instance"));
         m_killButton->setShortcut(QKeySequence(tr("Ctrl+K")));
-        horizontalLayout->addWidget(m_killButton);
+        (identity ? identity : horizontalLayout)->addWidget(m_killButton);
         connect(m_killButton, &QPushButton::clicked, this, [this] { APPLICATION->kill(m_instance); });
 
         updateButtons();
@@ -192,7 +260,7 @@ void InstanceWindow::runningStateChanged(bool running)
     updateButtons();
     m_container->refreshContainer();
     if (running) {
-        selectPage("log");
+        selectPage("console");
     } else if (m_restartQueued) {
         m_restartQueued = false;
         // Wait until the current launch controller has handled the stopped instance before launching again.
@@ -216,7 +284,8 @@ void InstanceWindow::restartInstance()
 bool InstanceWindow::event(QEvent* event)
 {
     if (event->type() == QEvent::WindowDeactivate && !m_ignoreDeactivate) {
-        m_container->selectedPage()->apply();
+        if (auto* page = m_container->selectedPage())
+            page->apply();
     }
     return QMainWindow::event(event);
 }
@@ -229,6 +298,7 @@ void InstanceWindow::closeEvent(QCloseEvent* event)
     }
 
     if (!proceed) {
+        event->ignore();
         return;
     }
 

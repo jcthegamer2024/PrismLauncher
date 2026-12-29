@@ -79,7 +79,7 @@ class InstanceView : public QAbstractItemView {
 
     int spacing() const { return m_spacing; };
     void setPaintCat(bool visible);
-    void setGridMetrics(int itemWidth, int spacing);
+    void setGridMetrics(int itemWidth, int spacing, int maximumColumns = 0);
 
    public slots:
     virtual void updateGeometries() override;
@@ -127,6 +127,7 @@ class InstanceView : public QAbstractItemView {
     int m_categoryMargin = 5;
     int m_spacing = 5;
     int m_itemWidth = 100;
+    int m_maximumColumns = 0;
     int m_currentItemsPerRow = -1;
     int m_currentCursorColumn = -1;
     mutable QCache<int, QRect> m_geometryCache;

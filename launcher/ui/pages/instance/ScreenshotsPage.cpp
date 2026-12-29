@@ -35,6 +35,7 @@
  *      limitations under the License.
  */
 
+#include "ui/glass/GlassTheme.h"
 #include "ScreenshotsPage.h"
 #include "BuildConfig.h"
 #include "ui_ScreenshotsPage.h"
@@ -284,6 +285,9 @@ ScreenshotsPage::ScreenshotsPage(QString path, QWidget* parent)
 
     ui->setupUi(this);
     ui->toolBar->insertSpacer(ui->actionView_Folder);
+    if (APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId))
+        ui->toolBar->useCompactLayout({ ui->actionView_Folder, ui->actionCopy_Image });
+
 
     ui->listView->setIconSize(QSize(128, 128));
     ui->listView->setGridSize(QSize(192, 160));

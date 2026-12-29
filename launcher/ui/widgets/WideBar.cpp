@@ -1,6 +1,7 @@
 #include "WideBar.h"
 
 #include <QContextMenuEvent>
+#include <QMainWindow>
 #include <QCryptographicHash>
 #include <QToolButton>
 
@@ -43,7 +44,7 @@ class ActionButton : public QToolButton {
             setToolTip(m_action->toolTip());
             setHidden(!m_action->isVisible());
         }
-        setFocusPolicy(Qt::NoFocus);
+        setFocusPolicy(property("glassToolbarButton").toBool() ? Qt::StrongFocus : Qt::NoFocus);
     }
 
    private:
@@ -183,6 +184,47 @@ QMenu* WideBar::createContextMenu(QWidget* parent, const QString& title)
         }
     }
     return contextMenu;
+}
+
+void WideBar::useCompactLayout(const QList<QAction*>& primary)
+{
+    auto* window = qobject_cast<QMainWindow*>(parentWidget());
+    if (!window)
+        return;
+
+    setProperty("glassCompactBar", true);
+    setAllowedAreas(Qt::TopToolBarArea);
+    window->addToolBar(Qt::TopToolBarArea, this);
+    for (const auto& entry : m_entries) {
+        const bool show = entry.type == BarEntry::Type::Action && primary.contains(entry.menu_action);
+        entry.bar_action->setVisible(show);
+        if (show) {
+            auto* button = widgetForAction(entry.bar_action);
+            button->setProperty("glassButton", true);
+            button->setProperty("glassToolbarButton", true);
+            button->setFocusPolicy(Qt::StrongFocus);
+        }
+    }
+
+    auto* button = new QToolButton(this);
+    button->setText(tr("Actions"));
+    button->setProperty("glassButton", true);
+    button->setProperty("glassToolbarButton", true);
+    button->setFocusPolicy(Qt::StrongFocus);
+    button->setPopupMode(QToolButton::InstantPopup);
+    button->setProperty("glassOverflowButton", true);
+    auto* menu = new QMenu(button);
+    button->setMenu(menu);
+    connect(menu, &QMenu::aboutToShow, this, [this, menu, primary] {
+        menu->clear();
+        for (const auto& entry : m_entries) {
+            if (entry.type == BarEntry::Type::Action && !primary.contains(entry.menu_action))
+                menu->addAction(entry.menu_action);
+            else if (entry.type == BarEntry::Type::Separator)
+                menu->addSeparator();
+        }
+    });
+    addWidget(button);
 }
 
 void WideBar::removeAction(QAction* action)

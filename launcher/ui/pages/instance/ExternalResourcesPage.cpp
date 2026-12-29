@@ -41,12 +41,30 @@
 #include "DesktopServices.h"
 #include "minecraft/mod/ResourceFolderModel.h"
 #include "ui/GuiUtil.h"
+#include "ui/glass/GlassTheme.h"
 
 #include <QHeaderView>
+#include <QLabel>
+#include <QGridLayout>
+#include <QToolButton>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QStyledItemDelegate>
 #include <algorithm>
+
+namespace {
+class ResourceRowDelegate final : public MultiDecorationItemDelegate {
+   public:
+    using MultiDecorationItemDelegate::MultiDecorationItemDelegate;
+
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        auto size = MultiDecorationItemDelegate::sizeHint(option, index);
+        size.setHeight(qMax(34, size.height() + 6));
+        return size;
+    }
+};
+}
 
 ExternalResourcesPage::ExternalResourcesPage(MinecraftInstance* instance, ResourceFolderModel* model, QWidget* parent)
     : QMainWindow(parent)
@@ -66,7 +84,9 @@ ExternalResourcesPage::ExternalResourcesPage(MinecraftInstance* instance, Resour
     m_filterModel->setFilterKeyColumn(-1);
     m_ui->treeView->setModel(m_filterModel);
 
-    m_ui->treeView->setItemDelegate(new MultiDecorationItemDelegate(this));
+    m_ui->treeView->setProperty("glassResourceList", true);
+    m_ui->treeView->setMouseTracking(true);
+    m_ui->treeView->setItemDelegate(new ResourceRowDelegate(this));
     // must come after setModel
     const auto& resizeModes = m_model->columnResizeModes();
     for (int i = 0; i < resizeModes.count(); ++i) {
@@ -134,6 +154,134 @@ ExternalResourcesPage::ExternalResourcesPage(MinecraftInstance* instance, Resour
     updateActions();
 }
 
+void ExternalResourcesPage::showEvent(QShowEvent* event)
+{
+    if (!m_listSurface)
+        setupContentToolbar();
+    QMainWindow::showEvent(event);
+}
+
+void ExternalResourcesPage::setupContentToolbar()
+{
+    auto* grid = m_ui->gridLayout;
+    grid->setVerticalSpacing(8);
+    grid->removeWidget(m_ui->filterEdit);
+    grid->removeWidget(m_ui->counts);
+    grid->removeWidget(m_ui->treeView);
+    grid->removeWidget(m_ui->frame);
+
+    auto* toolbar = new QHBoxLayout;
+    toolbar->setSpacing(6);
+    const bool glass = APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId);
+    const auto makeButton = [this, glass](const QString& iconName) {
+        auto* button = new QToolButton(m_ui->centralwidget);
+        button->setProperty("glassButton", true);
+        button->setProperty("glassToolbarButton", true);
+        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        button->setIconSize(QSize(16, 16));
+        if (glass && !iconName.isEmpty())
+            button->setIcon(Glass::icon(iconName));
+        return button;
+    };
+
+    m_ui->filterEdit->setClearButtonEnabled(true);
+    m_ui->filterEdit->setAccessibleName(tr("Search"));
+    toolbar->addWidget(m_ui->filterEdit, 1);
+    auto* actionMenu = m_ui->actionsToolbar->createContextMenu(this, tr("Actions"));
+    const auto addActionButton = [&](QHBoxLayout* layout, QAction* action, const QString& iconName, bool primary = false) {
+        if (!actionMenu->actions().contains(action))
+            return;
+        auto* button = makeButton({});
+        button->setDefaultAction(action);
+        if (glass && !iconName.isEmpty())
+            button->setIcon(Glass::icon(iconName));
+        if (action->menu()) {
+            button->setPopupMode(QToolButton::MenuButtonPopup);
+            button->setProperty("glassSplitButton", true);
+        }
+        button->setProperty("glassPrimary", primary);
+        layout->addWidget(button);
+        actionMenu->removeAction(action);
+    };
+    addActionButton(toolbar, m_ui->actionAddItem, QStringLiteral("folder"));
+    addActionButton(toolbar, m_ui->actionDownloadItem, QStringLiteral("plus"), true);
+
+    auto* controls = new QHBoxLayout;
+    controls->setSpacing(6);
+    m_ui->counts->setProperty("glassMuted", true);
+    controls->addWidget(m_ui->counts);
+    controls->addStretch();
+    auto* columns = makeButton(QStringLiteral("list"));
+    columns->setText(tr("Columns"));
+    connect(columns, &QToolButton::clicked, this, [this, columns] {
+        auto* menu = m_model->createHeaderContextMenu(m_ui->treeView);
+        menu->exec(columns->mapToGlobal(QPoint(0, columns->height())));
+        menu->deleteLater();
+    });
+    controls->addWidget(columns);
+    auto* more = makeButton(QStringLiteral("more"));
+    more->setText(tr("Actions"));
+    more->setPopupMode(QToolButton::InstantPopup);
+    more->setProperty("glassOverflowButton", true);
+    more->setMenu(actionMenu);
+    // Update options stay in the toolbar, with their original split-button menu.
+    addActionButton(controls, m_ui->actionUpdateItem, {});
+    controls->addWidget(more);
+
+    m_listSurface = new QWidget(m_ui->centralwidget);
+    m_listSurface->setObjectName(QStringLiteral("glassResourceSurface"));
+    auto* surface = new QVBoxLayout(m_listSurface);
+    surface->setContentsMargins(1, 1, 1, 1);
+    surface->addWidget(m_ui->treeView);
+    m_ui->treeView->setFrameShape(QFrame::NoFrame);
+    auto* empty = new QWidget(m_ui->treeView->viewport());
+    auto* emptyLayout = new QVBoxLayout(empty);
+    emptyLayout->setContentsMargins(20, 20, 20, 20);
+    emptyLayout->addStretch();
+    if (glass) {
+        auto* icon = new QLabel(empty);
+        icon->setPixmap(Glass::icon(QStringLiteral("layers")).pixmap(QSize(28, 28), devicePixelRatioF()));
+        emptyLayout->addWidget(icon, 0, Qt::AlignHCenter);
+    }
+    m_emptyTitle = new QLabel(empty);
+    m_emptyTitle->setObjectName(QStringLiteral("glassEmptyTitle"));
+    m_emptyTitle->setAlignment(Qt::AlignCenter);
+    m_emptyHint = new QLabel(empty);
+    m_emptyHint->setProperty("glassMuted", true);
+    m_emptyHint->setAlignment(Qt::AlignCenter);
+    m_emptyHint->setWordWrap(true);
+    emptyLayout->addWidget(m_emptyTitle);
+    emptyLayout->addWidget(m_emptyHint);
+    emptyLayout->addStretch();
+    auto* overlay = new QGridLayout(m_ui->treeView->viewport());
+    overlay->setContentsMargins(0, 0, 0, 0);
+    empty->setAttribute(Qt::WA_TransparentForMouseEvents);
+    overlay->addWidget(empty);
+    empty->setObjectName(QStringLiteral("glassResourceEmpty"));
+
+    grid->addLayout(toolbar, 0, 0);
+    grid->addLayout(controls, 1, 0);
+    grid->addWidget(m_listSurface, 2, 0);
+    grid->addWidget(m_ui->frame, 3, 0);
+    grid->setRowStretch(2, 1);
+    m_ui->actionsToolbar->hide();
+
+    connect(m_filterModel, &QAbstractItemModel::rowsInserted, this, &ExternalResourcesPage::updateEmptyState);
+    connect(m_filterModel, &QAbstractItemModel::rowsRemoved, this, &ExternalResourcesPage::updateEmptyState);
+    connect(m_filterModel, &QAbstractItemModel::modelReset, this, &ExternalResourcesPage::updateEmptyState);
+    updateEmptyState();
+}
+
+void ExternalResourcesPage::updateEmptyState()
+{
+    if (!m_listSurface)
+        return;
+    const bool searching = !m_ui->filterEdit->text().isEmpty();
+    m_emptyTitle->setText(searching ? tr("No matching items") : tr("Nothing installed yet"));
+    m_emptyHint->setText(searching ? tr("Try a different search.") : tr("Add a file to get started."));
+    m_emptyTitle->parentWidget()->setVisible(m_filterModel->rowCount() == 0);
+}
+
 ExternalResourcesPage::~ExternalResourcesPage()
 {
     delete m_ui;
@@ -149,14 +297,15 @@ QMenu* ExternalResourcesPage::createPopupMenu()
 void ExternalResourcesPage::showContextMenu(const QPoint& pos)
 {
     auto* menu = m_ui->actionsToolbar->createContextMenu(this, tr("Context menu"));
-    menu->exec(m_ui->treeView->mapToGlobal(pos));
+    menu->exec(m_ui->treeView->viewport()->mapToGlobal(pos));
+    menu->deleteLater();
     delete menu;
 }
 
 void ExternalResourcesPage::showHeaderContextMenu(const QPoint& pos)
 {
     auto* menu = m_model->createHeaderContextMenu(m_ui->treeView);
-    menu->exec(m_ui->treeView->mapToGlobal(pos));
+    menu->exec(m_ui->treeView->header()->mapToGlobal(pos));
     menu->deleteLater();
 }
 
@@ -173,6 +322,7 @@ void ExternalResourcesPage::closedImpl()
 void ExternalResourcesPage::retranslate()
 {
     m_ui->retranslateUi(this);
+    updateEmptyState();
     updateCounts();
 }
 
@@ -186,6 +336,7 @@ void ExternalResourcesPage::filterTextChanged(const QString& newContents)
 {
     m_viewFilter = newContents;
     m_filterModel->setFilterRegularExpression(m_viewFilter);
+    updateEmptyState();
     updateCounts();
 }
 
@@ -221,7 +372,7 @@ bool ExternalResourcesPage::event(QEvent* ev)
         // NOTE: style can change minimum size
         resizeEnabledColumn();
     }
-    return true;
+    return QMainWindow::event(ev);
 }
 
 bool ExternalResourcesPage::eventFilter(QObject* obj, QEvent* ev)
@@ -436,5 +587,5 @@ void ExternalResourcesPage::resizeEnabledColumn()
     styleOpt.features |= QStyleOptionViewItem::HasCheckIndicator;
     QRect checkBoxRect = style->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &styleOpt, m_ui->treeView);
 
-    m_ui->treeView->header()->resizeSection(0, checkBoxRect.x() + checkBoxRect.width() + margin);
+    m_ui->treeView->header()->resizeSection(0, qMax(40, checkBoxRect.x() + checkBoxRect.width() + margin));
 }

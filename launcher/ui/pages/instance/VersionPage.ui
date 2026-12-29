@@ -27,6 +27,13 @@
     <item>
      <layout class="QVBoxLayout" name="verticalLayout">
       <item>
+       <widget class="QLineEdit" name="filterEdit">
+        <property name="placeholderText">
+         <string>Search</string>
+        </property>
+       </widget>
+      </item>
+      <item>
        <widget class="QTreeView" name="packageView">
         <property name="horizontalScrollBarPolicy">
          <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
@@ -52,13 +59,6 @@
         <attribute name="headerStretchLastSection">
          <bool>false</bool>
         </attribute>
-       </widget>
-      </item>
-      <item>
-       <widget class="QLineEdit" name="filterEdit">
-        <property name="placeholderText">
-         <string>Search</string>
-        </property>
        </widget>
       </item>
       <item>

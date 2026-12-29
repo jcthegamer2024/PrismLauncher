@@ -1015,6 +1015,27 @@ QString PackProfile::getComponentVersion(const QString& uid) const
     return QString();
 }
 
+QMap<QString, QString> PackProfile::enabledComponentVersions()
+{
+    ComponentContainer snapshot;
+    const auto* components = &d->components;
+    if (!d->loaded && components->isEmpty()) {
+        const auto path = componentsFilePath();
+        if (!QFileInfo::exists(path) || !loadPackProfile(this, path, snapshot))
+            return {};
+        components = &snapshot;
+    }
+
+    QMap<QString, QString> versions;
+    for (const auto& component : *components) {
+        if (component->isEnabled() && !versions.contains(component->getID())) {
+            const auto version = component->getVersion();
+            versions.insert(component->getID(), version.isEmpty() ? component->m_version : version);
+        }
+    }
+    return versions;
+}
+
 void PackProfile::disableInteraction(bool disable)
 {
     if (d->interactionDisabled != disable) {

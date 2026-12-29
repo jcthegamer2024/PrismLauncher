@@ -158,7 +158,9 @@ void PageContainer::createUI()
 {
     m_pageStack = new QStackedLayout;
     m_pageList = new PageView;
+    m_pageList->setObjectName(QStringLiteral("pageNavigation"));
     m_header = new QLabel();
+    m_header->setObjectName(QStringLiteral("pageTitle"));
 
     QFont headerLabelFont = m_header->font();
     headerLabelFont.setBold(true);

@@ -247,7 +247,7 @@ QString InstanceView::groupNameAt(const QPoint& point)
 
 int InstanceView::calculateItemsPerRow() const
 {
-    return qFloor((qreal)(contentWidth()) / (qreal)(itemWidth() + m_spacing));
+    return qMax(1, contentWidth() / (itemWidth() + m_spacing));
 }
 
 int InstanceView::contentWidth() const
@@ -442,7 +442,7 @@ void InstanceView::setPaintCat(bool visible)
     }
 }
 
-void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
+void InstanceView::paintEvent(QPaintEvent* event)
 {
     executeDelayedItemsLayout();
 
@@ -456,7 +456,15 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
     initViewItemOption(&option);
     option.widget = this;
 
-    if (model()->rowCount() == 0) {
+    if (!model() || model()->rowCount() == 0) {
+        const auto emptyMessage = property("emptyMessage");
+        if (emptyMessage.isValid()) {
+            painter.setFont(font());
+            painter.setPen(palette().color(QPalette::PlaceholderText));
+            painter.drawText(viewport()->rect().adjusted(16, 16, -16, -16),
+                             Qt::AlignCenter | Qt::TextWordWrap, emptyMessage.toString());
+            return;
+        }
         painter.save();
         QString emptyString = tr("Welcome!") + "\n" + tr("Click \"Add Instance\" to get started.");
 
@@ -515,21 +523,14 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 
     for (int i = 0; i < model()->rowCount(); ++i) {
         const QModelIndex index = model()->index(i, 0);
-        if (isIndexHidden(index)) {
-            continue;
-        }
-        Qt::ItemFlags flags = index.flags();
         option.rect = visualRect(index);
+        if (!option.rect.intersects(event->rect()))
+            continue;
+        const auto flags = index.flags();
         option.features |= QStyleOptionViewItem::WrapText;
-        if (flags & Qt::ItemIsSelectable && selectionModel()->isSelected(index)) {
-            option.state |= selectionModel()->isSelected(index) ? QStyle::State_Selected : QStyle::State_None;
-        } else {
-            option.state &= ~QStyle::State_Selected;
-        }
-        option.state |= (index == currentIndex()) ? QStyle::State_HasFocus : QStyle::State_None;
-        if (!(flags & Qt::ItemIsEnabled)) {
-            option.state &= ~QStyle::State_Enabled;
-        }
+        option.state.setFlag(QStyle::State_Enabled, isEnabled() && flags.testFlag(Qt::ItemIsEnabled));
+        option.state.setFlag(QStyle::State_Selected, flags.testFlag(Qt::ItemIsSelectable) && selectionModel()->isSelected(index));
+        option.state.setFlag(QStyle::State_HasFocus, index == currentIndex());
         itemDelegate()->paint(&painter, option, index);
     }
 
@@ -563,6 +564,16 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
         }
     }
 #endif
+}
+
+void InstanceView::setGridMetrics(int width, int spacing)
+{
+    m_itemWidth = width;
+    m_spacing = spacing;
+    m_currentItemsPerRow = calculateItemsPerRow();
+    m_currentCursorColumn = -1;
+    scheduleDelayedItemsLayout();
+    viewport()->update();
 }
 
 void InstanceView::resizeEvent([[maybe_unused]] QResizeEvent* event)

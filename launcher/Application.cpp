@@ -53,6 +53,7 @@
 #include "ui/MainWindow.h"
 #include "ui/ToolTipFilter.h"
 #include "ui/ViewLogWindow.h"
+#include "ui/glass/GlassTheme.h"
 
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/instanceview/AccessibleInstanceView.h"
@@ -646,7 +647,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Theming
         m_settings->registerSetting("IconTheme", QString());
-        m_settings->registerSetting("ApplicationTheme", QString());
+        m_settings->registerSetting("ApplicationTheme", QString::fromLatin1(Glass::ThemeId));
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state
@@ -1266,11 +1267,12 @@ bool Application::createSetupWizard()
         const bool darkMode = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
         // set default theme after going into theme wizard
         if (!validIcons) {
+            const bool useLightIcons = darkMode || settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId);
             QString defaultIconTheme;
             if (QApplication::style()->name() == "breeze") {
-                defaultIconTheme = darkMode ? "breeze_dark" : "breeze_light";
+                defaultIconTheme = useLightIcons ? "breeze_dark" : "breeze_light";
             } else {
-                defaultIconTheme = darkMode ? "flat_white" : "flat";
+                defaultIconTheme = useLightIcons ? "flat_white" : "flat";
             }
 
             settings()->set("IconTheme", defaultIconTheme);
@@ -1699,6 +1701,7 @@ MainWindow* Application::showMainWindow(bool minimized)
         m_mainWindow = new MainWindow();
         m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
         m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
+        m_mainWindow->updateAppearance();
 
         if (minimized) {
             m_mainWindow->showMinimized();

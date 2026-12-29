@@ -51,6 +51,8 @@ int main(int argc, char* argv[])
 
     QPixmapCache::setCacheLimit(1024 * 20);
 
+    Q_INIT_RESOURCE(glass);
+
     // initialize Qt
     Application app(argc, argv);
     switch (app.status()) {

@@ -60,6 +60,10 @@ class InstanceView;
 class KonamiCode;
 class InstanceTask;
 
+namespace Glass {
+class LibraryShell;
+}
+
 namespace Ui {
 class MainWindow;
 }
@@ -69,6 +73,8 @@ class MainWindow : public QMainWindow {
    public:
     explicit MainWindow(QWidget* parent = 0);
     ~MainWindow();
+
+    void updateAppearance();
 
     bool eventFilter(QObject* obj, QEvent* ev) override;
     void closeEvent(QCloseEvent* event) override;
@@ -245,6 +251,13 @@ class MainWindow : public QMainWindow {
 
    private:
     Ui::MainWindow* ui;
+    Glass::LibraryShell* m_glass = nullptr;
+    QSize m_mainToolBarMinimum;
+    QSize m_mainToolBarMaximum;
+    QSize m_instanceToolBarMinimum;
+    QSize m_instanceToolBarMaximum;
+    QSize m_newsToolBarMinimum;
+    QSize m_newsToolBarMaximum;
     // these are managed by Qt's memory management model!
     InstanceView* view = nullptr;
     InstanceProxyModel* proxymodel = nullptr;

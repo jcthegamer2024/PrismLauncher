@@ -106,6 +106,8 @@
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
+#include "ui/glass/GlassTheme.h"
+#include "ui/glass/LibraryShell.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
@@ -318,7 +320,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         view = new InstanceView(ui->centralWidget);
 
         view->setSelectionMode(QAbstractItemView::SingleSelection);
-        // FIXME: leaks ListViewDelegate
         auto delegate = new ListViewDelegate(this);
         view->setItemDelegate(delegate);
         view->setFrameShape(QFrame::NoFrame);
@@ -610,6 +611,61 @@ void MainWindow::updateMainToolBar()
     ui->mainToolBar->setVisible(ui->menuBar->isNativeMenuBar() || !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
 }
 
+void MainWindow::updateAppearance()
+{
+    const bool glass = APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId);
+    if (glass == (m_glass && !m_glass->isHidden()))
+        return;
+
+    if (glass) {
+        if (!m_glass) {
+            m_glass = new Glass::LibraryShell(
+                view, proxymodel,
+                { ui->actionAddInstance, ui->actionAccountsButton, ui->actionSettings, ui->actionFoldersButton,
+                  ui->actionHelpButton, ui->actionCheckUpdate, ui->actionCloseWindow,
+                  ui->actionLaunchInstance, ui->actionKillInstance, ui->actionEditInstance, ui->actionViewSelectedInstFolder,
+                  ui->actionChangeInstIcon, ui->actionMoreNews, ui->menuBar->actions(),
+                  { ui->actionRenameInstance, ui->actionChangeInstIcon, ui->actionChangeInstGroup, ui->actionExportInstance,
+                    ui->actionCopyInstance, ui->actionCreateInstanceShortcut, ui->actionDeleteInstance } },
+                ui->centralWidget);
+            ui->horizontalLayout->addWidget(m_glass);
+            connect(m_glass, &Glass::LibraryShell::instanceMenuRequested, this, &MainWindow::showInstanceContextMenu);
+            connect(ui->instanceToolBar, &QToolBar::visibilityChanged, m_glass, &Glass::LibraryShell::setDetailsVisible);
+            connect(ui->newsToolBar, &QToolBar::visibilityChanged, m_glass, &Glass::LibraryShell::setNewsVisible);
+            connect(m_glass, &Glass::LibraryShell::newsRequested, newsLabel, &QToolButton::click);
+        }
+        // Retain the toolbars in QMainWindow so saveState and the existing View toggle keep their meaning.
+        m_mainToolBarMinimum = ui->mainToolBar->minimumSize();
+        m_mainToolBarMaximum = ui->mainToolBar->maximumSize();
+        m_instanceToolBarMinimum = ui->instanceToolBar->minimumSize();
+        m_instanceToolBarMaximum = ui->instanceToolBar->maximumSize();
+        ui->mainToolBar->setFixedSize(0, 0);
+        ui->instanceToolBar->setFixedSize(0, 0);
+        m_newsToolBarMinimum = ui->newsToolBar->minimumSize();
+        m_newsToolBarMaximum = ui->newsToolBar->maximumSize();
+        ui->newsToolBar->setFixedSize(0, 0);
+        ui->horizontalLayout->removeWidget(view);
+        m_glass->attachView();
+        m_glass->setDetailsVisible(!ui->instanceToolBar->isHidden());
+        m_glass->setNewsVisible(!ui->newsToolBar->isHidden());
+        m_glass->setNews(newsLabel->text(), newsLabel->isEnabled());
+        m_glass->setInstance(m_selectedInstance);
+        if (APPLICATION->settings()->get("MainWindowGeometry").toString().isEmpty() && !isVisible())
+            resize(1240, 770);
+    } else {
+        m_glass->detachView();
+        ui->horizontalLayout->addWidget(view);
+        view->show();
+        ui->mainToolBar->setMaximumSize(m_mainToolBarMaximum);
+        ui->mainToolBar->setMinimumSize(m_mainToolBarMinimum);
+        ui->instanceToolBar->setMaximumSize(m_instanceToolBarMaximum);
+        ui->instanceToolBar->setMinimumSize(m_instanceToolBarMinimum);
+        ui->newsToolBar->setMaximumSize(m_newsToolBarMaximum);
+        ui->newsToolBar->setMinimumSize(m_newsToolBarMinimum);
+    }
+    view->setFocus();
+}
+
 void MainWindow::updateLaunchButton()
 {
     QMenu* launchMenu = ui->actionLaunchInstance->menu();
@@ -641,9 +697,10 @@ void MainWindow::updateThemeMenu()
         themeAction->setChecked(currentThemeID == theme->id());
         themeAction->setData(theme->id());
 
-        connect(themeAction, &QAction::triggered, APPLICATION, [id = theme->id(), themeMenu]() {
+        connect(themeAction, &QAction::triggered, this, [this, id = theme->id(), themeMenu]() {
             APPLICATION->themeManager()->setApplicationTheme(id);
             APPLICATION->settings()->set("ApplicationTheme", id);
+            updateAppearance();
             for (auto* a : themeMenu->actions()) {
                 a->setChecked(a->data().toString() == id);
             }
@@ -832,6 +889,8 @@ void MainWindow::updateNewsLabel()
             ui->actionMoreNews->setVisible(false);
         }
     }
+    if (m_glass)
+        m_glass->setNews(newsLabel->text(), newsLabel->isEnabled());
 }
 
 void MainWindow::onCatToggled(bool state)
@@ -1427,6 +1486,7 @@ void MainWindow::globalSettingsClosed()
     proxymodel->invalidate();
     proxymodel->sort(0);
     updateMainToolBar();
+    updateAppearance();
     updateLaunchButton();
     updateThemeMenu();
     updateStatusCenter();
@@ -1750,14 +1810,14 @@ void MainWindow::startTask(Task* task)
 
 void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] const QModelIndex& previous)
 {
+    if (m_selectedInstance) {
+        disconnect(m_selectedInstance, &BaseInstance::runningStatusChanged, this, &MainWindow::refreshCurrentInstance);
+        disconnect(m_selectedInstance, &BaseInstance::profilerChanged, this, &MainWindow::refreshCurrentInstance);
+    }
     if (!current.isValid()) {
         APPLICATION->settings()->set("SelectedInstance", QString());
         selectionBad();
         return;
-    }
-    if (m_selectedInstance) {
-        disconnect(m_selectedInstance, &BaseInstance::runningStatusChanged, this, &MainWindow::refreshCurrentInstance);
-        disconnect(m_selectedInstance, &BaseInstance::profilerChanged, this, &MainWindow::refreshCurrentInstance);
     }
     QString id = current.data(InstanceList::InstanceIDRole).toString();
     m_selectedInstance = APPLICATION->instances()->getInstanceById(id);
@@ -1770,6 +1830,8 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
         ui->actionExportInstance->setEnabled(m_selectedInstance->canExport());
         m_nameLabel->setText(m_selectedInstance->name());
         m_statusLeft->setText(m_selectedInstance->getStatusbarDescription());
+        if (m_glass)
+            m_glass->setInstance(m_selectedInstance);
         updateStatusCenter();
         updateInstanceToolIcon(m_selectedInstance->iconKey());
 
@@ -1804,6 +1866,8 @@ void MainWindow::selectionBad()
 {
     // start by reseting everything...
     m_selectedInstance = nullptr;
+    if (m_glass)
+        m_glass->setInstance(nullptr);
     m_statusLeft->setText(tr("No instance selected"));
 
     statusBar()->clearMessage();

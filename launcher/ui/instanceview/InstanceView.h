@@ -79,6 +79,7 @@ class InstanceView : public QAbstractItemView {
 
     int spacing() const { return m_spacing; };
     void setPaintCat(bool visible);
+    void setGridMetrics(int itemWidth, int spacing);
 
    public slots:
     virtual void updateGeometries() override;

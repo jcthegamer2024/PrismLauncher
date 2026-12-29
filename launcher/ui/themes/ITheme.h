@@ -66,4 +66,7 @@ class ITheme {
 
     static QPalette fadeInactive(QPalette in, qreal bias, QColor color);
     static LogColors defaultLogColors(const QPalette& palette);
+
+   protected:
+    virtual QStyle* createStyle();
 };

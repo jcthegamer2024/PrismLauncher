@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+QToolTip { color: #efedf3; background: #27282d; border: 1px solid #393a41; padding: 5px; }
+QMenu { background: #222327; border: 1px solid #37383e; border-radius: 8px; padding: 5px; }
+QMenu::item { padding: 6px 28px; border-radius: 5px; }
+QMenu::item:selected { background: #392c4d; }
+QMenu::separator { height: 1px; background: #35363b; margin: 4px 8px; }
+QLineEdit, QPlainTextEdit, QTextEdit, QAbstractSpinBox, QComboBox {
+    background: #202126; border: 1px solid #393a42; border-radius: 7px;
+    selection-background-color: @action;
+}
+QLineEdit, QComboBox, QAbstractSpinBox { padding: 5px 7px; }
+QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QAbstractSpinBox:focus, QComboBox:focus { border-color: @accent; }
+QPushButton {
+    background: #292a30; border: 1px solid #3b3c43; border-radius: 7px; padding: 5px 12px;
+}
+QPushButton:hover { background: #33343b; }
+QPushButton:pressed, QPushButton:checked { background: #393042; }
+QPushButton:focus { border-color: @accent; }
+QPushButton:disabled { background: #24252a; border-color: #2d2e33; }
+QPushButton:default { border-color: @accent; }
+QProgressBar { background: #222327; border: 1px solid #36373e; border-radius: 6px; text-align: center; }
+QProgressBar::chunk { background: @action; border-radius: 5px; }
+QHeaderView::section { background: #27282d; padding: 5px; border: 0; border-bottom: 1px solid #36373e; }
+QTabBar::tab { background: #222327; padding: 7px 12px; border-bottom: 2px solid transparent; }
+QTabBar::tab:selected { background: #2d2936; border-bottom-color: @accent; }
+QStatusBar { background: #1d1e22; border-top: 1px solid #2e2f35; padding: 2px 9px; }
+QStatusBar::item { border: none; }
+QToolBar { background: #1d1e22; border: 0; spacing: 3px; }
+QWidget#glassShelf InstanceView, QWidget#glassShelf InstanceView > QWidget { background: transparent; }
+QWidget#glassRail { background: rgba(33, 34, 39, 240); border-right: 1px solid #2e2f35; }
+QWidget#glassDetails { background: rgba(43, 42, 48, 177); border-radius: 12px; }
+QWidget#glassEmptyDetails { background: transparent; }
+QScrollArea#glassDetailsScroll, QScrollArea#glassDetailsScroll > QWidget > QWidget { background: transparent; border: 0; }
+QWidget#glassRule { background: #38383e; }
+QLabel#glassHeading { font-size: 21px; font-weight: 700; }
+QLabel#glassInstanceName { font-size: 14px; font-weight: 650; }
+QLabel[glassMuted="true"] { color: #aba9b5; }
+QLineEdit#glassSearch { border-radius: 8px; padding: 5px 8px; }
+QWidget#glassSegments { background: #25262d; border-radius: 9px; }
+QToolButton[glassButton="true"] {
+    background: transparent; border: 1px solid transparent; border-radius: 7px; padding: 4px 8px;
+}
+QToolButton[glassRow="true"] { text-align: left; }
+QToolButton[glassButton="true"]:hover { background: #2d2e36; }
+QToolButton[glassButton="true"]:checked { background: #3a2d4d; }
+QToolButton#glassCurrent { border-left: 2px solid @accent; }
+QWidget#glassSegments QToolButton:checked { background: #45424d; }
+QToolButton[glassRailButton="true"] { padding: 0; }
+QToolButton[glassRailButton="true"]::menu-indicator, QToolButton#glassQuickActions::menu-indicator { image: none; width: 0; }
+QToolButton#glassHeadline { color: #bdbbc6; }
+QToolButton#glassHeadline:disabled { color: #9796a0; }
+QToolButton[glassButton="true"]:focus { border-color: @accent; }
+QToolButton[glassButton="true"]:pressed { background: #393443; }
+QToolButton[glassPrimary="true"] { background: @action; font-weight: 700; color: white; }
+QToolButton[glassPrimary="true"]:hover { background: #8258ca; }
+QToolButton[glassPrimary="true"]:disabled { background: #2e2a35; color: #918b9b; }
+QToolButton[glassButton="true"]::menu-button {
+    width: 24px; border: 0; border-left: 1px solid rgba(20, 15, 29, 90);
+    border-top-right-radius: 7px; border-bottom-right-radius: 7px;
+}
+QToolButton[glassRow="true"]::menu-indicator { width: 10px; subcontrol-origin: padding; subcontrol-position: right center; }
+QToolButton#glassInstanceIcon { background: #323239; border-radius: 8px; padding: 4px; }
+QWidget#glassShelf QScrollBar:vertical, QScrollArea#glassDetailsScroll QScrollBar:vertical {
+    background: transparent; width: 8px; margin: 4px 0;
+}
+QWidget#glassShelf QScrollBar::handle:vertical, QScrollArea#glassDetailsScroll QScrollBar::handle:vertical {
+    background: #43454d; border-radius: 4px; min-height: 28px;
+}
+QWidget#glassShelf QScrollBar::add-line:vertical, QWidget#glassShelf QScrollBar::sub-line:vertical,
+QScrollArea#glassDetailsScroll QScrollBar::add-line:vertical, QScrollArea#glassDetailsScroll QScrollBar::sub-line:vertical { height: 0; }
+QWidget#glassShelf QScrollBar::add-page:vertical, QWidget#glassShelf QScrollBar::sub-page:vertical,
+QScrollArea#glassDetailsScroll QScrollBar::add-page:vertical, QScrollArea#glassDetailsScroll QScrollBar::sub-page:vertical { background: transparent; }
+
+QMainWindow#glassEditor { background: #191a1e; }
+QMainWindow#glassEditor QListView#pageNavigation {
+    background: #222327; border: 0; border-right: 1px solid #303137; padding: 7px 5px;
+    outline: none;
+}
+QMainWindow#glassEditor QListView#pageNavigation::item {
+    min-height: 25px; padding: 3px 7px; border-radius: 6px;
+}
+QMainWindow#glassEditor QListView#pageNavigation::item:hover { background: #303137; }
+QMainWindow#glassEditor QListView#pageNavigation::item:selected { background: #3a2d4d; color: #f1edf8; }
+QMainWindow#glassEditor QListView#pageNavigation::item:focus { border: 1px solid @accent; }
+QMainWindow#glassEditor QLabel#pageTitle { padding: 6px 2px; font-size: 17px; font-weight: 700; }
+QToolButton#glassEditorLaunch {
+    padding: 5px 9px; border-radius: 7px; background: @action; color: white; font-weight: 700;
+}
+QToolButton#glassEditorLaunch:hover { background: #8258ca; }
+QToolButton#glassEditorLaunch:focus { border: 1px solid @accent; }
+QToolButton#glassEditorLaunch:disabled { background: #2e2a35; color: #918b9b; }
+QToolButton#glassEditorLaunch::menu-button { width: 21px; border-left: 1px solid #593b89; }

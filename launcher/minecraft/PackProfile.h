@@ -41,6 +41,7 @@
 
 #include <QAbstractListModel>
 
+#include <QMap>
 #include <QSet>
 #include <QString>
 #include <memory>
@@ -118,6 +119,9 @@ class PackProfile : public QAbstractListModel {
     void setOldConfigVersion(const QString& uid, const QString& version);
 
     QString getComponentVersion(const QString& uid) const;
+
+    // Read display metadata without loading, resolving, or changing the live profile.
+    QMap<QString, QString> enabledComponentVersions();
 
     bool setComponentVersion(const QString& uid, const QString& version, bool important = false);
 

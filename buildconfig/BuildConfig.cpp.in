@@ -135,6 +135,8 @@ QString Config::versionString() const
 QString Config::printableVersionString() const
 {
     QString vstr = versionString();
+    if (GIT_TAG.startsWith(QLatin1String("v") + vstr))
+        return GIT_TAG.mid(1);
 
     // If the build is not a main release, append the channel
     if (VERSION_CHANNEL != "stable" && GIT_TAG != vstr) {

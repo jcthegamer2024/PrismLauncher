@@ -34,8 +34,6 @@ jobs:
 
     permissions:
       contents: read
-      # Required for Azure Trusted Signing
-      id-token: write
       # Required for vcpkg binary cache
       packages: write
 
@@ -52,20 +50,9 @@ jobs:
             qt-version: 6.11.2
 
           - os: windows-2022
-            artifact-name: Windows-MinGW-w64
-            msystem: CLANG64
-            vcvars-arch: amd64_x86
-            qt-version: 6.11.2
-
-          - os: windows-2022
             artifact-name: Windows-MSVC
             # TODO(@getchoo): This is the default in setup-dependencies/windows. Why isn't it working?!?!
             vcvars-arch: amd64
-            qt-version: 6.11.2
-
-          - os: windows-11-arm
-            artifact-name: Windows-MSVC-arm64
-            vcvars-arch: arm64
             qt-version: 6.11.2
 
           - os: macos-26
@@ -81,7 +68,7 @@ jobs:
 
     env:
       ARTIFACT_NAME: ${{ matrix.artifact-name }}-Qt6
-      BUILD_PLATFORM: official
+      BUILD_PLATFORM: Vitria
       BUILD_TYPE: ${{ inputs.build-type || 'Debug' }}
       CMAKE_PRESET: ci
 
@@ -114,7 +101,7 @@ jobs:
 
       - name: Configure project
         run: |
-          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET"
+          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D Launcher_UPDATER_GITHUB_REPO= -D MACOSX_SPARKLE_UPDATE_PUBLIC_KEY= -D MACOSX_SPARKLE_UPDATE_FEED_URL=
 
       - name: Run build
         run: |
@@ -145,8 +132,8 @@ jobs:
           artifact-name: ${{ matrix.artifact-name }}
           qt-version: ${{ steps.setup-dependencies.outputs.qt-version }}
 
-          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
-          gpg-private-key-id: ${{ secrets.GPG_PRIVATE_KEY_ID }}
+          gpg-private-key: ''
+          gpg-private-key-id: ''
 
       - name: Package (macOS)
         if: ${{ runner.os == 'macOS' }}
@@ -156,25 +143,25 @@ jobs:
           build-type: ${{ steps.setup-dependencies.outputs.build-type }}
           artifact-name: ${{ matrix.artifact-name }}
 
-          apple-codesign-cert: ${{ secrets.APPLE_CODESIGN_CERT }}
-          apple-codesign-password: ${{ secrets.APPLE_CODESIGN_PASSWORD }}
-          apple-codesign-id: ${{ secrets.APPLE_CODESIGN_ID }}
-          apple-notarize-apple-id: ${{ secrets.APPLE_NOTARIZE_APPLE_ID }}
-          apple-notarize-team-id: ${{ secrets.APPLE_NOTARIZE_TEAM_ID }}
-          apple-notarize-password: ${{ secrets.APPLE_NOTARIZE_PASSWORD }}
-          sparkle-ed25519-key: ${{ secrets.SPARKLE_ED25519_KEY }}
+          apple-codesign-cert: ''
+          apple-codesign-password: ''
+          apple-codesign-id: ''
+          apple-notarize-apple-id: ''
+          apple-notarize-team-id: ''
+          apple-notarize-password: ''
+          sparkle-ed25519-key: ''
 
       - name: Package (Windows)
         if: ${{ runner.os == 'Windows' }}
         uses: $/.github/actions/package/windows
         env:
-          CI_HAS_ACCESS_TO_AZURE: ${{ vars.CI_HAS_ACCESS_TO_AZURE || '' }}
+          CI_HAS_ACCESS_TO_AZURE: ''
         with:
           version: ${{ steps.short-version.outputs.version }}
           build-type: ${{ steps.setup-dependencies.outputs.build-type }}
           artifact-name: ${{ matrix.artifact-name }}
           msystem: ${{ matrix.msystem }}
 
-          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          azure-subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          azure-client-id: ''
+          azure-tenant-id: ''
+          azure-subscription-id: ''

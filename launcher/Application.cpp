@@ -396,6 +396,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                !dataDirEnv.isEmpty()) {
         adjustedBy = "System environment";
         dataPath = QDir(dataDirEnv).absolutePath();
+    } else if (dataDirEnv = QProcessEnvironment::systemEnvironment().value(QStringLiteral("PRISMLAUNCHER_DATA_DIR"));
+               !dataDirEnv.isEmpty()) {
+        adjustedBy = "Legacy system environment";
+        dataPath = QDir(dataDirEnv).absolutePath();
     } else {
         QDir foo;
         if (DesktopServices::isSnap()) {
@@ -586,8 +590,12 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     {
         auto migrated = handleDataMigration(
-            dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../PolyMC"), "PolyMC",
-            "polymc.cfg");
+            dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../PrismLauncher"),
+            "PrismLauncher", "prismlauncher.cfg");
+        if (!migrated)
+            migrated = handleDataMigration(
+                dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../PolyMC"), "PolyMC",
+                "polymc.cfg");
         if (!migrated) {
             handleDataMigration(dataPath,
                                 FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../multimc"),
@@ -1100,7 +1108,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                               "\n"
                               "This likely means that a update attempt failed. Please ensure your installation is in working order before "
                               "proceeding.\n"
-                              "Check the Prism Launcher updater log at: \n"
+                              "Check the Vitria Launcher updater log at: \n"
                               "%7\n"
                               "for details on the last update attempt.\n"
                               "\n"
@@ -1140,7 +1148,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                               "\n"
                               "Please ensure your installation is in working order before "
                               "proceeding.\n"
-                              "Check the Prism Launcher updater log at: \n"
+                              "Check the Vitria Launcher updater log at: \n"
                               "%1\n"
                               "for details on the last update attempt.")
                                .arg(updateLogPath);
@@ -1175,7 +1183,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             auto infoMsg = tr("Update succeeded\n"
                               "\n"
                               "You are now running %1 .\n"
-                              "Check the Prism Launcher updater log at: \n"
+                              "Check the Vitria Launcher updater log at: \n"
                               "%2\n"
                               "for details.")
                                .arg(BuildConfig.printableVersionString())
@@ -1956,7 +1964,7 @@ bool Application::handleDataMigration(const QString& currentData, const QString&
         configExists |= QFileInfo::exists(configPath);
     }
 
-    if (!configExists || QFileInfo::exists(nomigratePath)) {
+    if (QDir(currentData).canonicalPath() == QDir(oldData).canonicalPath() || !configExists || QFileInfo::exists(nomigratePath)) {
         qDebug() << "<> No migration needed from" << name;
         return false;
     }
@@ -2013,6 +2021,9 @@ bool Application::handleDataMigration(const QString& currentData, const QString&
         filters.append(startsWith("libraries/"));
         filters.append(startsWith("mods/"));
         filters.append(startsWith("themes/"));
+        filters.append(startsWith("catpacks/"));
+        filters.append(startsWith("iconthemes/"));
+        filters.append(equals("instgroups.json"));
 
         ProgressDialog diag;
         DataMigrationTask task(oldData, currentData, any(std::move(filters)));

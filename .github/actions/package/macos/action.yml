@@ -61,8 +61,23 @@ runs:
       run: |
         cmake --install ${{ env.BUILD_DIR }} --config ${{ inputs.build-type }}
 
+        mkdir -p "${{ env.INSTALL_DIR }}/vitria.app/Contents/Resources/licenses"
+        cp COPYING.md LICENSE "${{ env.INSTALL_DIR }}/vitria.app/Contents/Resources/licenses/"
+        cp program_info/LICENSE "${{ env.INSTALL_DIR }}/vitria.app/Contents/Resources/licenses/ARTWORK-LICENSE"
+        mkdir -p "${{ env.INSTALL_DIR }}/vitria.app/Contents/Resources/licenses/third-party"
+        cp libraries/libnbtplusplus/COPYING* "${{ env.INSTALL_DIR }}/vitria.app/Contents/Resources/licenses/third-party/"
+        cp libraries/rainbow/COPYING.LIB "${{ env.INSTALL_DIR }}/vitria.app/Contents/Resources/licenses/third-party/"
+        cp libraries/qdcss/LICENSE "${{ env.INSTALL_DIR }}/vitria.app/Contents/Resources/licenses/third-party/qdcss-LICENSE"
+        if [ -d "build/vcpkg_installed/$VCPKG_TRIPLET/share" ]; then
+          for notice in "build/vcpkg_installed/$VCPKG_TRIPLET/share/"*/copyright; do
+            [ -f "$notice" ] || continue
+            dependency="$(basename "$(dirname "$notice")")"
+            mkdir -p "${{ env.INSTALL_DIR }}/vitria.app/Contents/Resources/licenses/third-party/vcpkg/$dependency"
+            cp "$notice" "${{ env.INSTALL_DIR }}/vitria.app/Contents/Resources/licenses/third-party/vcpkg/$dependency/copyright"
+          done
+        fi
         cd ${{ env.INSTALL_DIR }}
-        chmod +x "PrismLauncher.app/Contents/MacOS/prismlauncher"
+        chmod +x "vitria.app/Contents/MacOS/vitria"
 
         if [ -n '${{ inputs.apple-codesign-id }}' ]; then
           APPLE_CODESIGN_ID='${{ inputs.apple-codesign-id }}'
@@ -72,8 +87,8 @@ runs:
           ENTITLEMENTS_FILE='../program_info/AdhocSignedApp.entitlements'
         fi
 
-        sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "PrismLauncher.app/Contents/MacOS/prismlauncher"
-        mv "PrismLauncher.app" "Prism Launcher.app"
+        sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "vitria.app/Contents/MacOS/vitria"
+        mv "vitria.app" "Vitria Launcher.app"
 
     - name: Notarize
       shell: bash
@@ -83,18 +98,18 @@ runs:
         cd ${{ env.INSTALL_DIR }}
 
         if [ -n '${{ inputs.apple-notarize-password }}' ]; then
-          ditto -c -k --sequesterRsrc --keepParent "Prism Launcher.app" ../PrismLauncher.zip
-          xcrun notarytool submit ../PrismLauncher.zip \
+          ditto -c -k --sequesterRsrc --keepParent "Vitria Launcher.app" ../Vitria.zip
+          xcrun notarytool submit ../Vitria.zip \
             --wait --progress \
             --apple-id '${{ inputs.apple-notarize-apple-id }}' \
             --team-id '${{ inputs.apple-notarize-team-id }}' \
             --password '${{ inputs.apple-notarize-password }}'
 
-          xcrun stapler staple "Prism Launcher.app"
+          xcrun stapler staple "Vitria Launcher.app"
         else
           echo ":warning: Skipping notarization as credentials are not present." >> $GITHUB_STEP_SUMMARY
         fi
-        ditto -c -k --sequesterRsrc --keepParent "Prism Launcher.app" ../PrismLauncher.zip
+        ditto -c -k --sequesterRsrc --keepParent "Vitria Launcher.app" ../Vitria.zip
 
     - name: Create DMG
       shell: bash
@@ -104,23 +119,23 @@ runs:
         cd ${{ env.INSTALL_DIR }}
 
         mkdir -p src
-        cp -R "Prism Launcher.app" src/
+        cp -R "Vitria Launcher.app" src/
 
         ln -s /Applications src/
 
         hdiutil create \
-            -volname "Prism Launcher ${{ inputs.version }}" \
+            -volname "Vitria Launcher ${{ inputs.version }}" \
             -srcfolder src \
             -ov -format ULMO \
-            "../PrismLauncher.dmg"
+            "../Vitria.dmg"
 
     - name: Make Sparkle signature
       shell: bash
       run: |
         if [ '${{ inputs.sparkle-ed25519-key }}' != '' ]; then
           echo '${{ inputs.sparkle-ed25519-key }}' > ed25519-priv.pem
-          signature_zip=$(/opt/homebrew/opt/openssl@3/bin/openssl pkeyutl -sign -rawin -in ${{ github.workspace }}/PrismLauncher.zip -inkey ed25519-priv.pem | openssl base64 | tr -d \\n)
-          signature_dmg=$(/opt/homebrew/opt/openssl@3/bin/openssl pkeyutl -sign -rawin -in ${{ github.workspace }}/PrismLauncher.dmg -inkey ed25519-priv.pem | openssl base64 | tr -d \\n)
+          signature_zip=$(/opt/homebrew/opt/openssl@3/bin/openssl pkeyutl -sign -rawin -in ${{ github.workspace }}/Vitria.zip -inkey ed25519-priv.pem | openssl base64 | tr -d \\n)
+          signature_dmg=$(/opt/homebrew/opt/openssl@3/bin/openssl pkeyutl -sign -rawin -in ${{ github.workspace }}/Vitria.dmg -inkey ed25519-priv.pem | openssl base64 | tr -d \\n)
           rm ed25519-priv.pem
           cat >> $GITHUB_STEP_SUMMARY << EOF
         ### Artifact Information :information_source:
@@ -137,11 +152,11 @@ runs:
     - name: Upload binary tarball
       uses: actions/upload-artifact@v7.0.2
       with:
-        name: PrismLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}
-        path: PrismLauncher.zip
+        name: Vitria-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}
+        path: Vitria.zip
 
     - name: Upload disk image
       uses: actions/upload-artifact@v7.0.2
       with:
-        name: PrismLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}.dmg
-        path: PrismLauncher.dmg
+        name: Vitria-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}.dmg
+        path: Vitria.dmg

@@ -56,6 +56,19 @@ runs:
         INSTALL_DIR: install
       run: |
         cmake --install ${{ env.BUILD_DIR }} --config ${{ inputs.build-type }}
+        Copy-Item COPYING.md, LICENSE ${{ env.INSTALL_DIR }}
+        Copy-Item program_info/LICENSE ${{ env.INSTALL_DIR }}/ARTWORK-LICENSE
+        New-Item -ItemType Directory -Force ${{ env.INSTALL_DIR }}/third-party | Out-Null
+        Copy-Item libraries/libnbtplusplus/COPYING* ${{ env.INSTALL_DIR }}/third-party/
+        Copy-Item libraries/rainbow/COPYING.LIB ${{ env.INSTALL_DIR }}/third-party/
+        Copy-Item libraries/qdcss/LICENSE ${{ env.INSTALL_DIR }}/third-party/qdcss-LICENSE
+        if (Test-Path "build/vcpkg_installed/$env:VCPKG_TRIPLET/share") {
+          Get-ChildItem "build/vcpkg_installed/$env:VCPKG_TRIPLET/share/*/copyright" | ForEach-Object {
+            $destination = "${{ env.INSTALL_DIR }}/third-party/vcpkg/$($_.Directory.Name)"
+            New-Item -ItemType Directory -Force $destination | Out-Null
+            Copy-Item $_.FullName $destination
+          }
+        }
 
         cd ${{ github.workspace }}
 
@@ -66,41 +79,6 @@ runs:
       shell: pwsh
       run: |
         ":warning: Skipped code signing for Windows, as certificate was not present." >> $env:GITHUB_STEP_SUMMARY
-
-    - name: Login to Azure
-      if: ${{ env.CI_HAS_ACCESS_TO_AZURE != '' && inputs.azure-client-id != '' }}
-      uses: azure/login@v3.1.0
-      with:
-        client-id: ${{ inputs.azure-client-id }}
-        tenant-id: ${{ inputs.azure-tenant-id }}
-        subscription-id: ${{ inputs.azure-subscription-id }}
-
-    - name: Sign executables
-      if: ${{ env.CI_HAS_ACCESS_TO_AZURE != '' && inputs.azure-client-id != '' }}
-      uses: azure/artifact-signing-action@v2.0.0
-      with:
-        endpoint: https://eus.codesigning.azure.net/
-        trusted-signing-account-name: PrismLauncher
-        certificate-profile-name: PrismLauncher
-        files-folder: ${{ github.workspace }}\install\
-        files-folder-filter: dll,exe
-        files-folder-recurse: true
-        files-folder-depth: 2
-        # recommended in https://github.com/Azure/artifact-signing-action#timestamping-1
-        timestamp-rfc3161: 'http://timestamp.acs.microsoft.com'
-        timestamp-digest: 'SHA256'
-        # TODO(@getchoo): Is this all really needed???
-        # https://github.com/Azure/trusted-signing-action/blob/fc390cf8ed0f14e248a542af1d838388a47c7a7c/docs/OIDC.md
-        exclude-environment-credential: true
-        exclude-workload-identity-credential: true
-        exclude-managed-identity-credential: true
-        exclude-shared-token-cache-credential: true
-        exclude-visual-studio-credential: true
-        exclude-visual-studio-code-credential: true
-        exclude-azure-cli-credential: false
-        exclude-azure-powershell-credential: true
-        exclude-azure-developer-cli-credential: true
-        exclude-interactive-browser-credential: true
 
     - name: Package (MinGW, portable)
       if: ${{ inputs.msystem != '' }}
@@ -148,47 +126,20 @@ runs:
         cd ${{ env.INSTALL_DIR }}
         makensis -NOCD "${{ github.workspace }}/${{ env.BUILD_DIR }}/program_info/win_install.nsi"
 
-    - name: Sign installer
-      if: ${{ env.CI_HAS_ACCESS_TO_AZURE != '' && inputs.azure-client-id != '' }}
-      uses: azure/artifact-signing-action@v2.0.0
-      with:
-        endpoint: https://eus.codesigning.azure.net/
-        trusted-signing-account-name: PrismLauncher
-        certificate-profile-name: PrismLauncher
-
-        files: |
-          ${{ github.workspace }}\PrismLauncher-Setup.exe
-
-        # recommended in https://github.com/Azure/artifact-signing-action#timestamping-1
-        timestamp-rfc3161: 'http://timestamp.acs.microsoft.com'
-        timestamp-digest: 'SHA256'
-        # TODO(@getchoo): Is this all really needed???
-        # https://github.com/Azure/trusted-signing-action/blob/fc390cf8ed0f14e248a542af1d838388a47c7a7c/docs/OIDC.md
-        exclude-environment-credential: true
-        exclude-workload-identity-credential: true
-        exclude-managed-identity-credential: true
-        exclude-shared-token-cache-credential: true
-        exclude-visual-studio-credential: true
-        exclude-visual-studio-code-credential: true
-        exclude-azure-cli-credential: false
-        exclude-azure-powershell-credential: true
-        exclude-azure-developer-cli-credential: true
-        exclude-interactive-browser-credential: true
-
     - name: Upload binary zip
       uses: actions/upload-artifact@v7.0.2
       with:
-        name: PrismLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}
+        name: Vitria-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}
         path: install/**
 
     - name: Upload portable zip
       uses: actions/upload-artifact@v7.0.2
       with:
-        name: PrismLauncher-${{ inputs.artifact-name }}-Portable-${{ inputs.version }}-${{ inputs.build-type }}
+        name: Vitria-${{ inputs.artifact-name }}-Portable-${{ inputs.version }}-${{ inputs.build-type }}
         path: install-portable/**
 
     - name: Upload installer
       uses: actions/upload-artifact@v7.0.2
       with:
-        name: PrismLauncher-${{ inputs.artifact-name }}-Setup-${{ inputs.version }}-${{ inputs.build-type }}
-        path: PrismLauncher-Setup.exe
+        name: Vitria-${{ inputs.artifact-name }}-Setup-${{ inputs.version }}-${{ inputs.build-type }}
+        path: VitriaLauncher-Setup.exe

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "GlassTheme.h"
 
+#include <cmath>
+
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QHBoxLayout>
@@ -20,6 +22,41 @@
 
 namespace Glass {
 namespace {
+QColor mix(const QColor& from, const QColor& to, qreal amount)
+{
+    return QColor::fromRgbF(from.redF() + (to.redF() - from.redF()) * amount,
+                            from.greenF() + (to.greenF() - from.greenF()) * amount,
+                            from.blueF() + (to.blueF() - from.blueF()) * amount);
+}
+
+qreal luminance(const QColor& color)
+{
+    const auto linear = [](qreal component) {
+        return component <= 0.04045 ? component / 12.92 : std::pow((component + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF()) + 0.0722 * linear(color.blueF());
+}
+
+AccentColors makeAccentColors(const QColor& accent)
+{
+    auto focus = accent;
+    auto action = mix(accent, Qt::black, 0.24);
+    auto hover = mix(accent, Qt::black, 0.13);
+    // Keep focus and links visible on charcoal, and white labels readable on any custom fill.
+    while (luminance(focus) < 0.32)
+        focus = mix(focus, Qt::white, 0.1);
+    const auto darkenForWhiteText = [](QColor color) {
+        while (luminance(color) > 0.18)
+            color = mix(color, Qt::black, 0.08);
+        return color;
+    };
+    action = darkenForWhiteText(action);
+    hover = darkenForWhiteText(hover);
+    return { focus, action, hover, mix(QColor("#25262c"), focus, 0.24), mix(focus, Qt::white, 0.24) };
+}
+
+AccentColors activeColors = makeAccentColors(QColor(DefaultAccent));
+
 class Style final : public HintOverrideProxyStyle {
    public:
     using HintOverrideProxyStyle::HintOverrideProxyStyle;
@@ -65,8 +102,8 @@ class Style final : public HintOverrideProxyStyle {
         if (!resourceSwitch) {
             const qreal size = qMin(16.0, qMin(track.width(), track.height()));
             const QRectF box(track.center() - QPointF(size / 2, size / 2), QSizeF(size, size));
-            painter->setPen(QPen(on || partial ? Accent : QColor("#767784")));
-            painter->setBrush(on || partial ? ActionFill : QColor("#23242b"));
+            painter->setPen(QPen(on || partial ? colors().focus : QColor("#767784")));
+            painter->setBrush(on || partial ? colors().action : QColor("#23242b"));
             painter->drawRoundedRect(box, 4, 4);
             if (on || partial) {
                 const auto center = box.center();
@@ -82,8 +119,8 @@ class Style final : public HintOverrideProxyStyle {
             return;
         }
 
-        painter->setPen(QPen(on ? Accent : QColor("#666772")));
-        painter->setBrush(on ? ActionFill : QColor("#383941"));
+        painter->setPen(QPen(on ? colors().focus : QColor("#666772")));
+        painter->setBrush(on ? colors().action : QColor("#383941"));
         painter->drawRoundedRect(track, 8, 8);
         painter->setPen(Qt::NoPen);
         painter->setBrush(on ? Qt::white : QColor("#c8c7d0"));
@@ -91,6 +128,19 @@ class Style final : public HintOverrideProxyStyle {
         painter->restore();
     }
 };
+}
+
+QColor selectedAccent()
+{
+    auto* app = APPLICATION_DYN;
+    const auto saved = app && app->settings() ? app->settings()->get(AccentSetting).toString() : QString();
+    const QColor color(saved);
+    return color.isValid() ? QColor::fromRgb(color.rgb()) : QColor(DefaultAccent);
+}
+
+const AccentColors& colors()
+{
+    return activeColors;
 }
 
 bool isActive()
@@ -140,6 +190,7 @@ const QPixmap& landscapes()
 
 QStyle* Theme::createStyle()
 {
+    activeColors = makeAccentColors(selectedAccent());
     return new Style(QStyleFactory::create(qtTheme()));
 }
 
@@ -173,7 +224,12 @@ QString Theme::appStyleSheet()
     QFile file(QStringLiteral(":/glass/glass.qss"));
     if (!file.open(QIODevice::ReadOnly))
         return {};
-    return QString::fromUtf8(file.readAll()).replace("@accent", Accent.name()).replace("@action", ActionFill.name());
+    const auto& palette = colors();
+    return QString::fromUtf8(file.readAll())
+        .replace("@accent", palette.focus.name())
+        .replace("@actionHover", palette.hover.name())
+        .replace("@action", palette.action.name())
+        .replace("@selection", palette.selection.name());
 }
 
 QPalette Theme::colorScheme()
@@ -189,10 +245,10 @@ QPalette Theme::colorScheme()
     palette.setColor(QPalette::ToolTipBase, QColor("#28292f"));
     palette.setColor(QPalette::ToolTipText, palette.windowText().color());
     palette.setColor(QPalette::PlaceholderText, QColor("#aaa8b4"));
-    palette.setColor(QPalette::Highlight, ActionFill);
+    palette.setColor(QPalette::Highlight, colors().action);
     palette.setColor(QPalette::HighlightedText, Qt::white);
-    palette.setColor(QPalette::Link, Accent.lighter(116));
-    palette.setColor(QPalette::LinkVisited, Accent);
+    palette.setColor(QPalette::Link, colors().link);
+    palette.setColor(QPalette::LinkVisited, colors().focus);
     palette = fadeInactive(palette, 0.56, QColor("#222327"));
     for (auto role : { QPalette::WindowText, QPalette::Text, QPalette::ButtonText })
         palette.setColor(QPalette::Disabled, role, QColor("#9b98a5"));

@@ -647,7 +647,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Theming
         m_settings->registerSetting("IconTheme", QString());
-        m_settings->registerSetting("ApplicationTheme", QString::fromLatin1(Glass::ThemeId));
+        const auto glassTheme = QString::fromLatin1(Glass::ThemeId);
+        m_settings->registerSetting("ApplicationTheme", glassTheme);
+        if (m_settings->get("ApplicationTheme").toString() != glassTheme)
+            m_settings->set("ApplicationTheme", glassTheme);
+        m_settings->registerSetting(Glass::AccentSetting, QString::fromLatin1(Glass::DefaultAccent));
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state
@@ -1258,21 +1262,14 @@ bool Application::createSetupWizard()
                    !settings()->get("AutomaticJavaSwitch").toBool() && !settings()->get("UserAskedAboutAutomaticJavaDownload").toBool();
     bool languageRequired = settings()->get("Language").toString().isEmpty();
     bool pasteInterventionRequired = settings()->get("PastebinURL") != "";
-    bool validWidgets = m_themeManager->isValidApplicationTheme(settings()->get("ApplicationTheme").toString());
     bool validIcons = m_themeManager->isValidIconTheme(settings()->get("IconTheme").toString());
     bool login = !m_accounts->anyAccountIsValid() && (capabilities().testAnyFlags(Application::SupportsMSA));
-    bool themeInterventionRequired = !validWidgets || !validIcons;
+    bool themeInterventionRequired = !validIcons;
     bool wizardRequired = javaRequired || languageRequired || pasteInterventionRequired || themeInterventionRequired || askjava || login;
     if (wizardRequired) {
-        const bool darkMode = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
-        if (!validWidgets) {
-            settings()->set("ApplicationTheme", QString::fromLatin1(Glass::ThemeId));
-        }
         if (!validIcons) {
-            const bool useLightIcons = darkMode || settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId);
             const bool usesBreeze = QApplication::style()->name() == "breeze";
-            settings()->set("IconTheme", usesBreeze ? (useLightIcons ? "breeze_dark" : "breeze_light")
-                                                   : (useLightIcons ? "flat_white" : "flat"));
+            settings()->set("IconTheme", usesBreeze ? "breeze_dark" : "flat_white");
         }
 
         m_themeManager->applyCurrentlySelectedTheme(true);

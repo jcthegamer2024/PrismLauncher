@@ -38,9 +38,11 @@
 #include "ui_AppearanceWidget.h"
 
 #include <DesktopServices.h>
+#include <QColorDialog>
 #include <QGraphicsOpacityEffect>
+#include <QSignalBlocker>
 #include "BuildConfig.h"
-#include "ui/themes/ITheme.h"
+#include "ui/glass/GlassTheme.h"
 #include "ui/themes/ThemeManager.h"
 
 #include <Application.h>
@@ -75,14 +77,20 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->consoleFont, &QFontComboBox::currentFontChanged, this, &AppearanceWidget::updateConsolePreview);
 
     connect(m_ui->iconsComboBox, &QComboBox::currentIndexChanged, this, &AppearanceWidget::applyIconTheme);
-    connect(m_ui->widgetStyleComboBox, &QComboBox::currentIndexChanged, this, &AppearanceWidget::applyWidgetTheme);
+    connect(m_ui->glassAccentComboBox, &QComboBox::currentIndexChanged, this, [this](int index) {
+        applyAccent(QColor(m_ui->glassAccentComboBox->itemData(index).toString()));
+    });
+    connect(m_ui->glassCustomAccentButton, &QPushButton::clicked, this, [this] {
+        const auto color = QColorDialog::getColor(Glass::selectedAccent(), this, tr("Choose Glass accent"));
+        if (color.isValid())
+            applyAccent(color);
+    });
+    updateAccentControls();
     connect(m_ui->catPackComboBox, &QComboBox::currentIndexChanged, this, &AppearanceWidget::applyCatTheme);
     connect(m_ui->catOpacitySlider, &QAbstractSlider::valueChanged, this, &AppearanceWidget::updateCatPreview);
 
     connect(m_ui->iconsFolder, &QPushButton::clicked, this,
             [] { DesktopServices::openPath(APPLICATION->themeManager()->getIconThemesFolder().path()); });
-    connect(m_ui->widgetStyleFolder, &QPushButton::clicked, this,
-            [] { DesktopServices::openPath(APPLICATION->themeManager()->getApplicationThemesFolder().path()); });
     connect(m_ui->catPackFolder, &QPushButton::clicked, this,
             [] { DesktopServices::openPath(APPLICATION->themeManager()->getCatPacksFolder().path()); });
     connect(m_ui->reloadThemesButton, &QPushButton::clicked, this, [this] {
@@ -136,6 +144,7 @@ void AppearanceWidget::loadSettings()
 void AppearanceWidget::retranslateUi()
 {
     m_ui->retranslateUi(this);
+    updateAccentControls();
 }
 
 void AppearanceWidget::applyIconTheme(int index)
@@ -147,19 +156,6 @@ void AppearanceWidget::applyIconTheme(int index)
         settings->set("IconTheme", newIconTheme);
         APPLICATION->themeManager()->applyCurrentlySelectedTheme();
     }
-}
-
-void AppearanceWidget::applyWidgetTheme(int index)
-{
-    auto settings = APPLICATION->settings();
-    auto originalAppTheme = settings->get("ApplicationTheme").toString();
-    auto newAppTheme = m_ui->widgetStyleComboBox->itemData(index).toString();
-    if (originalAppTheme != newAppTheme) {
-        settings->set("ApplicationTheme", newAppTheme);
-        APPLICATION->themeManager()->applyCurrentlySelectedTheme();
-    }
-
-    updateConsolePreview();
 }
 
 void AppearanceWidget::applyCatTheme(int index)
@@ -185,11 +181,9 @@ void AppearanceWidget::loadThemeSettings()
     APPLICATION->themeManager()->refresh();
 
     m_ui->iconsComboBox->blockSignals(true);
-    m_ui->widgetStyleComboBox->blockSignals(true);
     m_ui->catPackComboBox->blockSignals(true);
 
     m_ui->iconsComboBox->clear();
-    m_ui->widgetStyleComboBox->clear();
     m_ui->catPackComboBox->clear();
 
     SettingsObject* settings = APPLICATION->settings();
@@ -211,20 +205,6 @@ void AppearanceWidget::loadThemeSettings()
         }
     }
 
-    const QString currentTheme = settings->get("ApplicationTheme").toString();
-    auto themes = APPLICATION->themeManager()->getValidApplicationThemes();
-    for (int i = 0; i < themes.count(); ++i) {
-        ITheme* theme = themes[i];
-
-        m_ui->widgetStyleComboBox->addItem(theme->name(), theme->id());
-
-        if (!theme->tooltip().isEmpty())
-            m_ui->widgetStyleComboBox->setItemData(i, theme->tooltip(), Qt::ToolTipRole);
-
-        if (currentTheme == theme->id())
-            m_ui->widgetStyleComboBox->setCurrentIndex(i);
-    }
-
     if (!m_themesOnly) {
         const QString currentCat = settings->get("BackgroundCat").toString();
         const auto cats = APPLICATION->themeManager()->getValidCatPacks();
@@ -240,8 +220,54 @@ void AppearanceWidget::loadThemeSettings()
     }
 
     m_ui->iconsComboBox->blockSignals(false);
-    m_ui->widgetStyleComboBox->blockSignals(false);
     m_ui->catPackComboBox->blockSignals(false);
+}
+
+void AppearanceWidget::updateAccentControls()
+{
+    auto* combo = m_ui->glassAccentComboBox;
+    const bool visible = !m_themesOnly && Glass::isActive();
+    m_ui->glassAccentLabel->setVisible(visible);
+    combo->setVisible(visible);
+    m_ui->glassCustomAccentButton->setVisible(visible);
+    if (!visible)
+        return;
+
+    const QSignalBlocker blocker(combo);
+    combo->clear();
+    const auto addColor = [combo](const QString& name, const QColor& color) {
+        QPixmap swatch(14, 14);
+        swatch.fill(color);
+        combo->addItem(QIcon(swatch), name, color.name());
+    };
+
+    addColor(tr("Purple"), QColor(Glass::DefaultAccent));
+    addColor(tr("Blue"), QColor("#6499f8"));
+    addColor(tr("Cyan"), QColor("#51c9f0"));
+    addColor(tr("Teal"), QColor("#42cbb5"));
+    addColor(tr("Green"), QColor("#70cf85"));
+    addColor(tr("Orange"), QColor("#f8a35e"));
+    addColor(tr("Pink"), QColor("#f789c4"));
+    addColor(tr("Red"), QColor("#f47e85"));
+
+    const auto current = Glass::selectedAccent();
+    const int preset = combo->findData(current.name());
+    if (preset < 0) {
+        addColor(tr("Custom (%1)").arg(current.name()), current);
+        combo->setCurrentIndex(combo->count() - 1);
+    } else {
+        combo->setCurrentIndex(preset);
+    }
+}
+
+void AppearanceWidget::applyAccent(const QColor& color)
+{
+    if (!Glass::isActive() || !color.isValid() || color == Glass::selectedAccent())
+        return;
+
+    APPLICATION->settings()->set(Glass::AccentSetting, color.name());
+    APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+    updateAccentControls();
 }
 
 void AppearanceWidget::updateConsolePreview()

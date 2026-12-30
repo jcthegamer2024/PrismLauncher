@@ -156,6 +156,10 @@ void ResourcePage::setupDiscoveryLayout()
     versions->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     versions->setMinimumContentsLength(12);
     versions->setAccessibleName(tr("Version"));
+    m_ui->label->setText(tr("Version"));
+    m_ui->label->setWordWrap(true);
+    m_ui->label->setBuddy(versions);
+    m_ui->label->setProperty("glassMuted", true);
     connect(versions, &QComboBox::currentTextChanged, versions, &QWidget::setToolTip);
     versions->setPlaceholderText(tr("Choose a project first"));
     m_ui->gridLayout_4->addWidget(m_ui->label, 0, 0);
@@ -222,6 +226,10 @@ void ResourcePage::openedImpl()
     if (!supportsFiltering()) {
         m_ui->resourceFilterButton->setVisible(false);
         m_ui->filterWidget->hide();
+    } else if (Glass::isActive()) {
+        auto* button = m_ui->resourceFilterButton;
+        button->setCheckable(true);
+        button->setChecked(!m_ui->splitter->widget(0)->isHidden());
     }
 
     //: String in the search bar of the mod downloading dialog
@@ -393,6 +401,15 @@ void ResourcePage::updateUi(const QModelIndex& index)
 void ResourcePage::updateSelectionButton()
 {
     m_ui->versionSelectionBox->setEnabled(m_selectedVersionIndex >= 0);
+    if (Glass::isActive()) {
+        const auto pack = getCurrentPack();
+        if (!pack)
+            m_ui->label->setText(tr("Version"));
+        else if (!pack->versionsLoaded)
+            m_ui->label->setText(tr("Loading versions…"));
+        else
+            m_ui->label->setText(m_selectedVersionIndex < 0 ? tr("No versions match the current filters") : tr("Compatible version"));
+    }
     if (!isOpened || m_selectedVersionIndex < 0) {
         m_ui->resourceSelectionButton->setEnabled(false);
         m_ui->resourceSelectionButton->setText(tr("Add to downloads"));
@@ -552,6 +569,7 @@ void ResourcePage::onSelectionChanged(QModelIndex curr, [[maybe_unused]] QModelI
         m_selectedVersionIndex = -1;
         m_ui->resourceSelectionButton->setText(tr("Add to downloads"));
         m_ui->resourceSelectionButton->setEnabled(false);
+        updateSelectionButton();
 
         requestLoad = true;
     } else {

@@ -178,8 +178,8 @@ void ProjectItemDelegate::paintGlass(QPainter* painter, const QStyleOptionViewIt
     const QRect row = opt.rect.adjusted(4, 3, -4, -3);
     painter->setRenderHint(QPainter::Antialiasing);
     painter->setRenderHint(QPainter::SmoothPixmapTransform);
-    painter->setPen(opt.state.testFlag(QStyle::State_HasFocus) ? Glass::Accent : QColor("#303138"));
-    painter->setBrush(selected ? QColor("#362a48") : hovered ? QColor("#2b2d35") : QColor("#24252b"));
+    painter->setPen(opt.state.testFlag(QStyle::State_HasFocus) ? Glass::colors().focus : QColor("#303138"));
+    painter->setBrush(selected ? Glass::colors().selection : hovered ? QColor("#2b2d35") : QColor("#24252b"));
     painter->drawRoundedRect(QRectF(row), 8, 8);
 
     const QRect artwork(row.left() + 10, row.center().y() - 20, 40, 40);
@@ -243,9 +243,9 @@ void ProjectItemDelegate::paintGlass(QPainter* painter, const QStyleOptionViewIt
         y += lineHeight + 1;
         const QRect badge(content.x(), y, opt.fontMetrics.horizontalAdvance(badgeText) + 12, lineHeight);
         painter->setPen(Qt::NoPen);
-        painter->setBrush(checked ? QColor("#533776") : QColor("#303e38"));
+        painter->setBrush(checked ? Glass::colors().action : QColor("#303e38"));
         painter->drawRoundedRect(badge, 5, 5);
-        painter->setPen(checked ? QColor("#f0dfff") : QColor("#b7e0ca"));
+        painter->setPen(checked ? QColor(Qt::white) : QColor("#b7e0ca"));
         painter->drawText(badge, Qt::AlignCenter, badgeText);
     }
 }

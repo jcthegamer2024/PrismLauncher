@@ -274,7 +274,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     ui->viewMenu->addAction(ui->instanceToolBar->toggleViewAction());
     ui->viewMenu->addAction(ui->newsToolBar->toggleViewAction());
 
-    updateThemeMenu();
     updateMainToolBar();
     // OSX magic.
     setUnifiedTitleAndToolBarOnMac(true);
@@ -688,39 +687,6 @@ void MainWindow::updateLaunchButton()
     if (m_selectedInstance)
         m_selectedInstance->populateLaunchMenu(launchMenu);
     ui->actionLaunchInstance->setMenu(launchMenu);
-}
-
-void MainWindow::updateThemeMenu()
-{
-    auto* themeMenu = ui->actionChangeTheme->menu();
-
-    if (themeMenu) {
-        themeMenu->deleteLater();
-    }
-    themeMenu = new QMenu(this);
-
-    auto themes = APPLICATION->themeManager()->getValidApplicationThemes();
-
-    auto currentThemeID = APPLICATION->settings()->get("ApplicationTheme").toString();
-    for (auto* theme : themes) {
-        auto* themeAction = new QAction(theme->name(), themeMenu);
-
-        themeAction->setCheckable(true);
-        themeAction->setChecked(currentThemeID == theme->id());
-        themeAction->setData(theme->id());
-
-        connect(themeAction, &QAction::triggered, this, [this, id = theme->id(), themeMenu]() {
-            APPLICATION->themeManager()->setApplicationTheme(id);
-            APPLICATION->settings()->set("ApplicationTheme", id);
-            updateAppearance();
-            for (auto* a : themeMenu->actions()) {
-                a->setChecked(a->data().toString() == id);
-            }
-        });
-        themeMenu->addAction(themeAction);
-    }
-
-    ui->actionChangeTheme->setMenu(themeMenu);
 }
 
 void MainWindow::repopulateAccountsMenu()
@@ -1444,11 +1410,6 @@ void MainWindow::on_actionViewIconThemeFolder_triggered()
     DesktopServices::openPath(APPLICATION->themeManager()->getIconThemesFolder().path(), true);
 }
 
-void MainWindow::on_actionViewWidgetThemeFolder_triggered()
-{
-    DesktopServices::openPath(APPLICATION->themeManager()->getApplicationThemesFolder().path(), true);
-}
-
 void MainWindow::on_actionViewCatPackFolder_triggered()
 {
     DesktopServices::openPath(APPLICATION->themeManager()->getCatPacksFolder().path(), true);
@@ -1500,7 +1461,6 @@ void MainWindow::globalSettingsClosed()
     updateMainToolBar();
     updateAppearance();
     updateLaunchButton();
-    updateThemeMenu();
     updateStatusCenter();
     updateCatState();
     // This needs to be done to prevent UI elements disappearing in the event the config is changed

@@ -62,9 +62,12 @@ ModrinthPage::ModrinthPage(NewInstanceDialog* dialog, QWidget* parent)
 {
     m_ui->setupUi(this);
     createFilterWidget();
-    if (Glass::isActive())
+    if (Glass::isActive()) {
         Glass::arrangeDiscovery(m_ui->horizontalLayout, m_ui->searchEdit, m_ui->sortByBox, m_ui->splitter, m_ui->packView,
                                 m_ui->packDescription);
+        m_ui->filterButton->setCheckable(true);
+        m_ui->filterButton->setChecked(!m_ui->splitter->widget(0)->isHidden());
+    }
 
     m_ui->packView->setModel(m_model);
 

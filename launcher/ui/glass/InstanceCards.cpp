@@ -149,7 +149,7 @@ void InstanceCards::paint(QPainter* painter, const QStyleOptionViewItem& option,
     painter->setClipPath(shape);
 
     QLinearGradient surface(rect.topLeft(), rect.bottomRight());
-    surface.setColorAt(0, selected ? QColor("#302a39") : QColor("#25262b"));
+    surface.setColorAt(0, selected ? colors().selection : QColor("#25262b"));
     surface.setColorAt(1, QColor("#222327").lighter(100 + qRound(17 * hover)));
     painter->fillRect(rect, surface);
 
@@ -168,7 +168,7 @@ void InstanceCards::paint(QPainter* painter, const QStyleOptionViewItem& option,
             painter->drawPixmap(banner, atlas, source);
         } else {
             QLinearGradient fallback(banner.topLeft(), banner.bottomRight());
-            fallback.setColorAt(0, Accent.darker(270));
+            fallback.setColorAt(0, colors().focus.darker(270));
             fallback.setColorAt(1, QColor("#292b31"));
             painter->fillRect(banner, fallback);
             opt.icon.paint(painter, QRect(banner.center() - QPoint(21, 21), QSize(42, 42)));
@@ -207,7 +207,7 @@ void InstanceCards::paint(QPainter* painter, const QStyleOptionViewItem& option,
 
     const bool canLaunch = instance && !instance->hasVersionBroken() && !instance->isRunning();
     painter->setPen(Qt::NoPen);
-    const auto launchFill = selected && canLaunch ? ActionFill : QColor("#33343b");
+    const auto launchFill = selected && canLaunch ? colors().action : QColor("#33343b");
     painter->setBrush(launchFill.lighter(100 + qRound(16 * hover)));
     painter->drawRoundedRect(launchRect(rect), 7, 7);
     static const auto play = icon(QStringLiteral("play"));
@@ -217,7 +217,7 @@ void InstanceCards::paint(QPainter* painter, const QStyleOptionViewItem& option,
 
     painter->setClipping(false);
     painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(selected ? Accent : (focused ? Accent.lighter(120) : QColor("#303136").lighter(100 + qRound(24 * hover))),
+    painter->setPen(QPen(selected ? colors().focus : (focused ? colors().focus.lighter(120) : QColor("#303136").lighter(100 + qRound(24 * hover))),
                         selected ? 1.9 : 1.0));
     painter->drawPath(shape);
     painter->restore();

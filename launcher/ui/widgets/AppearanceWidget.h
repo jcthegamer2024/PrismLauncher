@@ -47,9 +47,10 @@ class AppearanceWidget : public QWidget {
 
    private:
     void applyIconTheme(int index);
-    void applyWidgetTheme(int index);
     void applyCatTheme(int index);
 
+    void updateAccentControls();
+    void applyAccent(const QColor& color);
     void updateConsolePreview();
     void updateCatPreview();
 

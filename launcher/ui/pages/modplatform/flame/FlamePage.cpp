@@ -94,9 +94,12 @@ FlamePage::FlamePage(NewInstanceDialog* dialog, QWidget* parent)
     m_ui->packView->setItemDelegate(new ProjectItemDelegate(this));
     m_ui->packDescription->setMetaEntry("FlamePacks");
     createFilterWidget();
-    if (Glass::isActive())
+    if (Glass::isActive()) {
         Glass::arrangeDiscovery(m_ui->horizontalLayout, m_ui->searchEdit, m_ui->sortByBox, m_ui->splitter, m_ui->packView,
                                 m_ui->packDescription);
+        m_ui->filterButton->setCheckable(true);
+        m_ui->filterButton->setChecked(!m_ui->splitter->widget(0)->isHidden());
+    }
 }
 
 FlamePage::~FlamePage()

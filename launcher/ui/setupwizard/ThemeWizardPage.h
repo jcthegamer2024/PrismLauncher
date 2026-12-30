@@ -41,7 +41,7 @@ class ThemeWizardPage : public BaseWizardPage {
     void retranslate() override
     {
         setTitle(tr("Appearance"));
-        setSubTitle(tr("Select theme and icons to use"));
+        setSubTitle(tr("Choose an icon theme"));
         widget.retranslateUi();
     }
 

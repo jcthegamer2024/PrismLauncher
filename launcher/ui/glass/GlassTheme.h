@@ -16,8 +16,19 @@ class QTextBrowser;
 
 namespace Glass {
 inline constexpr auto ThemeId = "glass";
-inline const QColor Accent("#a477fa");
-inline const QColor ActionFill("#7046bb");
+inline constexpr auto AccentSetting = "GlassAccent";
+inline constexpr auto DefaultAccent = "#a477fa";
+
+struct AccentColors {
+    QColor focus;
+    QColor action;
+    QColor hover;
+    QColor selection;
+    QColor link;
+};
+
+QColor selectedAccent();
+const AccentColors& colors();
 bool isActive();
 void arrangeDiscovery(QHBoxLayout* toolbar, QLineEdit* search, QComboBox* sort, QSplitter* splitter, QListView* results, QTextBrowser* details);
 QIcon icon(const QString& name);

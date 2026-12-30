@@ -120,7 +120,7 @@ WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget
     m_ui->setupUi(this);
 
     m_ui->toolBar->insertSpacer(m_ui->actionRefresh);
-    if (APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId))
+    if (Glass::isActive())
         m_ui->toolBar->useCompactLayout({ m_ui->actionAdd, m_ui->actionData_Packs });
 
 

@@ -50,6 +50,7 @@
 #include "modplatform/modrinth/ModrinthAPI.h"
 #include "ui/widgets/PageContainer.h"
 #include "ui/glass/GlassTheme.h"
+#include "ui/glass/NativeBackdrop.h"
 
 namespace ResourceDownload {
 
@@ -68,6 +69,7 @@ ResourceDownloadDialog::ResourceDownloadDialog(QWidget* parent,
     , m_resourcesString(std::move(resourcesString))
     , m_geometrySaveKey(std::move(geometrySaveKey))
 {
+    Glass::prepareNativeBackdrop(this);
     setObjectName(QStringLiteral("ResourceDownloadDialog"));
 
     resize(static_cast<int>(std::max(0.5 * parent->width(), 400.0)), static_cast<int>(std::max(0.75 * parent->height(), 400.0)));

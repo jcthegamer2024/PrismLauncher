@@ -30,9 +30,21 @@ struct AccentColors {
 QColor selectedAccent();
 const AccentColors& colors();
 bool isActive();
+bool isLight();
+QColor tone(QColor dark);
 void arrangeDiscovery(QHBoxLayout* toolbar, QLineEdit* search, QComboBox* sort, QSplitter* splitter, QListView* results, QTextBrowser* details);
-QIcon icon(const QString& name);
+bool usesGlassIcons();
+QIcon icon(const QString& name, bool onAccent = false);
 const QPixmap& landscapes();
+QPixmap blurArtwork(const QPixmap& source);
+const QPixmap& blurredLandscapes();
+enum class Effects { Off, Reduced, Full };
+Effects effects();
+bool ambientArtworkEnabled();
+bool animationsEnabled();
+#ifdef Q_OS_MACOS
+bool systemReducesMotion();
+#endif
 
 class Theme final : public DarkTheme {
    public:

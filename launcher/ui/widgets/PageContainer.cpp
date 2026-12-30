@@ -50,6 +50,7 @@
 #include <QStackedLayout>
 #include <QStyledItemDelegate>
 #include <QToolButton>
+#include "ui/glass/GlassTheme.h"
 #include <QUrl>
 #include <utility>
 
@@ -244,7 +245,9 @@ void PageContainer::useSegmentedNavigation(const QStringList& primaryPages, bool
         auto* button = makeButton();
         button->setCheckable(true);
         if (!showPageTitle) {
-            button->setIcon(page->icon());
+            const auto icon = page->icon();
+            const auto name = icon.name();
+            button->setIcon(Glass::usesGlassIcons() && !name.isEmpty() ? Glass::icon(name) : icon);
             button->setIconSize(QSize(16, 16));
             button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         }

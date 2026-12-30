@@ -74,6 +74,7 @@
 #include "ui/pages/modplatform/modrinth/ModrinthPage.h"
 #include "ui/pages/modplatform/technic/TechnicPage.h"
 #include "ui/widgets/PageContainer.h"
+#include "ui/glass/NativeBackdrop.h"
 
 NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
                                      const QString& url,
@@ -81,6 +82,7 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
                                      QWidget* parent)
     : QDialog(parent), ui(new Ui::NewInstanceDialog), m_instIconKey("default")
 {
+    Glass::prepareNativeBackdrop(this);
     ui->setupUi(this);
 
     ui->instNameTextBox->installEventFilter(this);

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "LibraryShell.h"
 
+#include "NativeBackdrop.h"
+
 #include <QActionGroup>
 #include <QImage>
 #include <QLabel>
@@ -18,6 +20,7 @@
 #include "BuildConfig.h"
 #include "GlassTheme.h"
 #include "InstanceList.h"
+#include "icons/IconList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
@@ -51,13 +54,17 @@ QToolButton* button(const QString& text, const QString& glyph, bool row = false)
 }
 
 QToolButton* bind(QAction* action, const QString& glyph = {}, QToolButton::ToolButtonPopupMode popup = QToolButton::DelayedPopup,
-                  const QString& title = {})
+                  const QString& title = {}, bool primary = false)
 {
     auto* result = button({}, {}, true);
+    result->setProperty("glassPrimary", primary);
     result->setPopupMode(popup);
     QObject::connect(result, &QToolButton::clicked, action, &QAction::trigger);
     const auto sync = [result, action, glyph, title, popup] {
-        result->setIcon(glyph.isEmpty() ? action->icon() : icon(glyph));
+        const auto actionIcon = action->icon();
+        result->setIcon(glyph.isEmpty() || (!usesGlassIcons() && !actionIcon.isNull())
+                            ? actionIcon
+                            : icon(glyph, result->property("glassPrimary").toBool()));
         result->setText(title.isEmpty() ? action->text() : title);
         result->setToolTip(action->toolTip());
         result->setAccessibleName(title.isEmpty() ? action->iconText() : title);
@@ -95,6 +102,13 @@ LibraryShell::LibraryShell(InstanceView* view, InstanceProxyModel* model, Librar
     : QWidget(parent), m_view(view), m_model(model), m_actions(std::move(actions)), m_cards(new InstanceCards(this)),
       m_originalDelegate(view->itemDelegate())
 {
+    m_backdropFade.setDuration(180);
+    m_backdropFade.setStartValue(0.0);
+    m_backdropFade.setEndValue(1.0);
+    m_backdropFade.setEasingCurve(QEasingCurve::OutCubic);
+    connect(&m_backdropFade, &QVariantAnimation::valueChanged, this, [this] { update(); });
+    connect(&m_backdropFade, &QVariantAnimation::finished, this, [this] { m_previousBackdrop = {}; });
+
     auto* shell = new QHBoxLayout(this);
     shell->setContentsMargins(0, 0, 0, 0);
     shell->setSpacing(0);
@@ -179,8 +193,7 @@ LibraryShell::LibraryShell(InstanceView* view, InstanceProxyModel* model, Librar
     connect(m_search, &QLineEdit::textChanged, this, &LibraryShell::updateCount);
     header->addWidget(m_search, 2);
 
-    auto* add = bind(m_actions.add, QStringLiteral("plus"), QToolButton::DelayedPopup, tr("New Instance"));
-    add->setProperty("glassPrimary", true);
+    auto* add = bind(m_actions.add, QStringLiteral("plus"), QToolButton::DelayedPopup, tr("New Instance"), true);
     header->addWidget(add);
     auto* grid = button(tr("Card view"), QStringLiteral("grid"));
     auto* list = button(tr("List view"), QStringLiteral("list"));
@@ -253,8 +266,7 @@ LibraryShell::LibraryShell(InstanceView* view, InstanceProxyModel* model, Librar
     identity->addLayout(identityText, 1);
     details->addLayout(identity);
     details->addSpacing(10);
-    auto* launch = bind(m_actions.launch, QStringLiteral("play"), QToolButton::MenuButtonPopup);
-    launch->setProperty("glassPrimary", true);
+    auto* launch = bind(m_actions.launch, QStringLiteral("play"), QToolButton::MenuButtonPopup, {}, true);
     launch->setMinimumHeight(36);
     details->addWidget(launch);
     m_stop = bind(m_actions.stop);
@@ -400,6 +412,34 @@ void LibraryShell::detachView()
 
 void LibraryShell::setInstance(BaseInstance* instance)
 {
+    const auto artwork = instance ? APPLICATION->icons()->getIcon(instance->iconKey()) : QIcon();
+    if (m_artworkKey != artwork.cacheKey()) {
+        m_artworkKey = artwork.cacheKey();
+        m_ambientColor = QColor("#534468");
+        const auto image = artwork.pixmap(32, 32).toImage().convertToFormat(QImage::Format_ARGB32);
+        qint64 red = 0, green = 0, blue = 0, weight = 0;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                const auto pixel = image.pixelColor(x, y);
+                const int alpha = pixel.alpha();
+                red += pixel.red() * alpha;
+                green += pixel.green() * alpha;
+                blue += pixel.blue() * alpha;
+                weight += alpha;
+            }
+        }
+        if (weight)
+            m_ambientColor = QColor(red / weight, green / weight, blue / weight);
+        m_ambientArtwork = blurArtwork(QPixmap::fromImage(image));
+        m_backdropFade.stop();
+        if (ambientArtworkEnabled() && animationsEnabled() && !m_backdrop.isNull()
+            && effects() != Effects::Off) {
+            m_previousBackdrop = m_backdrop;
+            m_backdropFade.start();
+        }
+        m_backdrop = {};
+        update();
+    }
     const auto info = instanceInfo(instance);
     m_hasSelection = instance != nullptr;
     m_panel->setVisible(m_hasSelection);
@@ -559,30 +599,78 @@ void LibraryShell::openPressedControl(const QModelIndex& index)
 void LibraryShell::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
+    m_backdropFade.stop();
+    m_previousBackdrop = {};
     m_backdrop = {};
     updateResponsiveLayout();
 }
 
 void LibraryShell::paintEvent(QPaintEvent*)
 {
+    if (hasNativeBackdrop(this)) {
+        QPainter painter(this);
+        const bool reduced = effects() == Effects::Reduced;
+        auto tint = tone(QColor("#191a1e"));
+        tint.setAlpha(reduced ? 205 : 130);
+        painter.fillRect(rect(), tint);
+        if (!reduced && ambientArtworkEnabled()) {
+            auto color = m_ambientColor;
+            color.setAlpha(34);
+            QRadialGradient glow(QPointF(width() * 0.78, height() / 3.0), qMax(width(), height()) * 0.72);
+            glow.setColorAt(0, color);
+            color.setAlpha(0);
+            glow.setColorAt(1, color);
+            painter.fillRect(rect(), glow);
+        }
+        return;
+    }
+
     if (m_backdrop.isNull() || m_backdrop.devicePixelRatio() != devicePixelRatioF()) {
         // Render the internal backdrop at low resolution, then smooth it once per size/DPR.
         // Surfaces blend over this shared opaque image, including on platforms without compositing.
         QImage lowRes(QSize(40, 24), QImage::Format_RGB32);
-        lowRes.fill(QColor("#191a1e"));
+        lowRes.fill(tone(QColor("#191a1e")));
         QPainter ambient(&lowRes);
-        QRadialGradient violet(QPointF(37, 2), 32);
-        violet.setColorAt(0, QColor(83, 68, 104, 23));
-        violet.setColorAt(1, QColor(83, 58, 121, 0));
-        ambient.fillRect(lowRes.rect(), violet);
+        const auto mode = effects();
+        if (mode == Effects::Full && ambientArtworkEnabled()) {
+            ambient.setRenderHint(QPainter::SmoothPixmapTransform);
+            const auto& backdrop = m_ambientArtwork.isNull() ? blurredLandscapes() : m_ambientArtwork;
+            ambient.setOpacity(isLight() ? 0.13 : 0.25);
+            ambient.drawPixmap(lowRes.rect(), backdrop);
+            ambient.setOpacity(1);
+        }
+        if (mode != Effects::Off) {
+            auto color = ambientArtworkEnabled() ? m_ambientColor : QColor("#55556a");
+            color.setAlpha(mode == Effects::Full ? (isLight() ? 39 : 65) : 25);
+            QRadialGradient glow(QPointF(31, 8), 29);
+            glow.setColorAt(0, color);
+            color.setAlpha(0);
+            glow.setColorAt(1, color);
+            ambient.fillRect(lowRes.rect(), glow);
+        }
         ambient.end();
         m_backdrop = QPixmap::fromImage(lowRes.scaled(size() * devicePixelRatioF(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
         m_backdrop.setDevicePixelRatio(devicePixelRatioF());
     }
     QPainter painter(this);
     if (m_backdrop.isNull())
-        painter.fillRect(rect(), QColor("#191a1e"));
+        painter.fillRect(rect(), tone(QColor("#191a1e")));
     else
         painter.drawPixmap(QPoint(0, 0), m_backdrop);
+    if (m_backdropFade.state() == QAbstractAnimation::Running && !m_previousBackdrop.isNull()) {
+        painter.setOpacity(1.0 - m_backdropFade.currentValue().toReal());
+        painter.drawPixmap(QPoint(0, 0), m_previousBackdrop);
+    }
+}
+
+void LibraryShell::changeEvent(QEvent* event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange) {
+        m_backdropFade.stop();
+        m_previousBackdrop = {};
+        m_backdrop = {};
+        update();
+    }
 }
 }

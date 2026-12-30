@@ -50,6 +50,7 @@
 
 #include "ui/glass/GlassTheme.h"
 #include "ui/glass/InstanceCards.h"
+#include "ui/glass/NativeBackdrop.h"
 #include "ui/widgets/PageContainer.h"
 
 #include "InstancePageProvider.h"
@@ -77,6 +78,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
 {
     setAttribute(Qt::WA_DeleteOnClose);
     setObjectName(QStringLiteral("glassEditor"));
+    Glass::prepareNativeBackdrop(this);
 
     auto icon = APPLICATION->icons()->getIcon(m_instance->iconKey());
     const auto windowTitle = tr("Instance Editor — %1").arg(m_instance->name());
@@ -87,7 +89,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         setWindowTitle(windowTitle);
     }
 
-    const bool glass = APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId);
+    const bool glass = Glass::isActive();
     QHBoxLayout* identity = nullptr;
 
     // Add page container
@@ -175,7 +177,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         m_launchButton->setObjectName(QStringLiteral("glassEditorLaunch"));
         m_launchButton->setText(tr("&Launch"));
         if (glass) {
-            m_launchButton->setIcon(Glass::icon(QStringLiteral("play")));
+            m_launchButton->setIcon(Glass::icon(QStringLiteral("play"), true));
             m_launchButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         }
         m_launchButton->setToolTip(tr("Launch the instance"));

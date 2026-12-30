@@ -20,9 +20,17 @@
 
 #include <AppKit/AppKit.h>
 
+#include "ui/glass/GlassTheme.h"
+#include "ui/glass/NativeBackdrop.h"
+
+bool Glass::systemReducesMotion()
+{
+    return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion;
+}
+
 void ThemeManager::setTitlebarColorOnMac(WId windowId, const QColor& color)
 {
-    if (windowId == 0) {
+    if (windowId == 0 || Glass::hasMacBackdrop(windowId)) {
         return;
     }
 

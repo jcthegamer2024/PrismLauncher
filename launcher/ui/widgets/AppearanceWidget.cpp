@@ -41,6 +41,10 @@
 #include <QColorDialog>
 #include <QGraphicsOpacityEffect>
 #include <QSignalBlocker>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QFormLayout>
+#include <QGroupBox>
 #include "BuildConfig.h"
 #include "ui/glass/GlassTheme.h"
 #include "ui/themes/ThemeManager.h"
@@ -52,6 +56,54 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     : QWidget(parent), m_ui(new Ui::AppearanceWidget), m_themesOnly(themesOnly)
 {
     m_ui->setupUi(this);
+
+    if (!themesOnly) {
+        auto* theme = new QComboBox(this);
+        theme->addItem(tr("Glass Dark"), QStringLiteral("glass"));
+        theme->addItem(tr("Glass Light"), QStringLiteral("glass-light"));
+        theme->addItem(tr("Classic"), QStringLiteral("classic"));
+        theme->setCurrentIndex(qMax(0, theme->findData(APPLICATION->settings()->get("ApplicationTheme"))));
+        m_ui->gridLayout->addWidget(theme, 4, 2);
+        auto* label = new QLabel(tr("Application theme (after restart):"), this);
+        label->setBuddy(theme);
+        m_ui->gridLayout->addWidget(label, 4, 0);
+        connect(theme, &QComboBox::currentIndexChanged, this, [theme] {
+            APPLICATION->settings()->set("ApplicationTheme", theme->currentData());
+        });
+    }
+
+    auto* glassBox = new QGroupBox(tr("Glass"), this);
+    auto* glassForm = new QFormLayout(glassBox);
+    auto* glassEffects = new QComboBox(glassBox);
+    glassEffects->addItem(tr("Off"), QStringLiteral("off"));
+    glassEffects->addItem(tr("Reduced"), QStringLiteral("reduced"));
+    glassEffects->addItem(tr("Full"), QStringLiteral("full"));
+    auto* ambient = new QCheckBox(tr("Use ambient artwork backgrounds"), glassBox);
+    auto* animations = new QCheckBox(tr("Enable interface animations"), glassBox);
+    glassForm->addRow(tr("Glass effects:"), glassEffects);
+    glassForm->addRow(ambient);
+    glassForm->addRow(animations);
+    m_ui->verticalLayout->insertWidget(1, glassBox);
+    const bool glassVisible = Glass::isActive() && !themesOnly;
+    glassBox->setVisible(glassVisible);
+    auto* settings = APPLICATION->settings();
+    const int effectsIndex = glassEffects->findData(settings->get("GlassEffects"));
+    glassEffects->setCurrentIndex(effectsIndex < 0 ? glassEffects->count() - 1 : effectsIndex);
+    ambient->setChecked(settings->get("GlassAmbientArtwork").toBool());
+    animations->setChecked(settings->get("GlassAnimations").toBool());
+    const auto refreshGlass = [] { APPLICATION->themeManager()->applyCurrentlySelectedTheme(); };
+    connect(glassEffects, &QComboBox::currentIndexChanged, this, [settings, glassEffects, refreshGlass] {
+        settings->set("GlassEffects", glassEffects->currentData().toString());
+        refreshGlass();
+    });
+    connect(ambient, &QCheckBox::toggled, this, [settings, refreshGlass](bool enabled) {
+        settings->set("GlassAmbientArtwork", enabled);
+        refreshGlass();
+    });
+    connect(animations, &QCheckBox::toggled, this, [settings, refreshGlass](bool enabled) {
+        settings->set("GlassAnimations", enabled);
+        refreshGlass();
+    });
 
     connect(m_ui->enableCatCheckBox, &QCheckBox::toggled, m_ui->catSettingsBox, &QWidget::setEnabled);
 
@@ -193,15 +245,15 @@ void AppearanceWidget::loadThemeSettings()
 
     {
         auto restoreOldIconTheme = qScopeGuard([prev = QIcon::themeName()] { QIcon::setThemeName(prev); });
-        const auto sampleIcon = QIcon::fromTheme("appearance");
+        m_ui->iconsComboBox->addItem(tr("Automatic"), QString());
         for (int i = 0; i < iconThemes.count(); ++i) {
             const IconTheme* theme = iconThemes[i];
 
             QIcon::setThemeName(theme->id());
-            m_ui->iconsComboBox->addItem(sampleIcon.pixmap(32, 32), theme->name(), theme->id());
+            m_ui->iconsComboBox->addItem(QIcon::fromTheme("appearance").pixmap(32, 32), theme->name(), theme->id());
 
             if (currentIconTheme == theme->id())
-                m_ui->iconsComboBox->setCurrentIndex(i);
+                m_ui->iconsComboBox->setCurrentIndex(i + 1);
         }
     }
 

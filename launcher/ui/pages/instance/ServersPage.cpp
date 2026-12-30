@@ -572,7 +572,7 @@ class ServersModel : public QAbstractListModel {
 ServersPage::ServersPage(MinecraftInstance* inst, QWidget* parent) : QMainWindow(parent), ui(new Ui::ServersPage), m_inst(inst)
 {
     ui->setupUi(this);
-    if (APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId))
+    if (Glass::isActive())
         ui->toolBar->useCompactLayout({ ui->actionAdd, ui->actionJoin });
 
 

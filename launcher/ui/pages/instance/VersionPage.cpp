@@ -136,7 +136,7 @@ VersionPage::VersionPage(MinecraftInstance* inst, QWidget* parent)
     ui->setupUi(this);
 
     ui->toolBar->insertSpacer(ui->actionReload);
-    if (APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId))
+    if (Glass::isActive())
         ui->toolBar->useCompactLayout({ ui->actionInstall_Loader, ui->actionChange_version });
 
 

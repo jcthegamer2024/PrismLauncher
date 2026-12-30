@@ -809,6 +809,8 @@ SET(LAUNCHER_SOURCES
     ui/MainWindow.h
     ui/MainWindow.cpp
     ui/glass/GlassTheme.cpp
+    ui/glass/NativeBackdrop.cpp
+    ui/glass/NativeBackdrop.h
     ui/glass/InstanceCards.cpp
     ui/glass/LibraryShell.h
     ui/glass/LibraryShell.cpp
@@ -1165,6 +1167,7 @@ if (APPLE)
     set(LAUNCHER_SOURCES
         ${LAUNCHER_SOURCES}
         ui/themes/ThemeManager.mm
+        ui/glass/NativeBackdrop_mac.mm
     )
 endif()
 
@@ -1316,6 +1319,16 @@ target_link_libraries(Launcher_logic
     LocalPeer
     Launcher_rainbow
 )
+if (WIN32)
+    target_link_libraries(Launcher_logic dwmapi)
+elseif (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(KF6WindowSystem QUIET)
+    if (TARGET KF6::WindowSystem)
+        target_link_libraries(Launcher_logic KF6::WindowSystem)
+        target_compile_definitions(Launcher_logic PRIVATE GLASS_KWINDOWSYSTEM)
+    endif()
+endif()
+
 if (TARGET ${Launcher_QT_DBUS})
     target_compile_definitions(Launcher_logic PUBLIC WITH_QTDBUS)
 endif()

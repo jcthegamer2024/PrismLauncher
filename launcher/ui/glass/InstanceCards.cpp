@@ -39,9 +39,9 @@ void drawChip(QPainter& painter, QRect& space, const QString& value)
     QRect chip = space;
     chip.setWidth(painter.fontMetrics().horizontalAdvance(text) + 14);
     painter.setPen(Qt::NoPen);
-    painter.setBrush(QColor("#303136"));
+    painter.setBrush(tone(QColor("#303136")));
     painter.drawRoundedRect(QRectF(chip), 6, 6);
-    painter.setPen(QColor("#c9c8d1"));
+    painter.setPen(tone(QColor("#c9c8d1")));
     painter.drawText(chip, Qt::AlignCenter, text);
     space.setLeft(chip.right() + 7);
 }
@@ -83,6 +83,10 @@ void InstanceCards::setHovered(const QModelIndex& index, QWidget* viewport)
     m_hover.disconnect(viewport);
     m_hover.stop();
     m_hovered = index;
+    if (!animationsEnabled()) {
+        viewport->update();
+        return;
+    }
     viewport->update();
     if (index.isValid()) {
         connect(&m_hover, &QVariantAnimation::valueChanged, viewport, [viewport] { viewport->update(); });
@@ -140,7 +144,7 @@ void InstanceCards::paint(QPainter* painter, const QStyleOptionViewItem& option,
     const QRect rect = opt.rect;
     const bool selected = opt.state.testFlag(QStyle::State_Selected);
     const bool focused = opt.state.testFlag(QStyle::State_HasFocus) && opt.widget && opt.widget->hasFocus();
-    const qreal hover = index == m_hovered ? m_hover.currentValue().toReal() : 0.0;
+    const qreal hover = index == m_hovered ? (animationsEnabled() ? m_hover.currentValue().toReal() : 1.0) : 0.0;
 
     painter->save();
     painter->setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
@@ -149,8 +153,14 @@ void InstanceCards::paint(QPainter* painter, const QStyleOptionViewItem& option,
     painter->setClipPath(shape);
 
     QLinearGradient surface(rect.topLeft(), rect.bottomRight());
-    surface.setColorAt(0, selected ? colors().selection : QColor("#25262b"));
-    surface.setColorAt(1, QColor("#222327").lighter(100 + qRound(17 * hover)));
+    auto top = selected ? colors().selection : tone(QColor("#292a32"));
+    auto bottom = tone(QColor("#222327")).lighter(100 + qRound(17 * hover));
+    if (effects() == Effects::Full) {
+        top.setAlpha(221);
+        bottom.setAlpha(234);
+    }
+    surface.setColorAt(0, top);
+    surface.setColorAt(1, bottom);
     painter->fillRect(rect, surface);
 
     if (!m_compact) {
@@ -169,7 +179,7 @@ void InstanceCards::paint(QPainter* painter, const QStyleOptionViewItem& option,
         } else {
             QLinearGradient fallback(banner.topLeft(), banner.bottomRight());
             fallback.setColorAt(0, colors().focus.darker(270));
-            fallback.setColorAt(1, QColor("#292b31"));
+            fallback.setColorAt(1, tone(QColor("#292b31")));
             painter->fillRect(banner, fallback);
             opt.icon.paint(painter, QRect(banner.center() - QPoint(21, 21), QSize(42, 42)));
         }
@@ -181,11 +191,11 @@ void InstanceCards::paint(QPainter* painter, const QStyleOptionViewItem& option,
 
     const QRect iconBox(rect.left() + 11, rect.bottom() - 47, 33, 33);
     painter->setPen(Qt::NoPen);
-    painter->setBrush(QColor("#2b2c32"));
+    painter->setBrush(tone(QColor("#2b2c32")));
     painter->drawRoundedRect(iconBox, 9, 9);
     opt.icon.paint(painter, iconBox.adjusted(3, 3, -3, -3));
     if (instance && (instance->isRunning() || instance->hasCrashed() || instance->hasVersionBroken())) {
-        painter->setPen(QPen(QColor("#292a2f"), 2));
+        painter->setPen(QPen(tone(QColor("#292a2f")), 2));
         painter->setBrush(instance->isRunning() ? QColor("#73d4a0") : QColor("#f099a0"));
         painter->drawEllipse(iconBox.bottomRight() - QPoint(2, 2), 5, 5);
     }
@@ -194,7 +204,7 @@ void InstanceCards::paint(QPainter* painter, const QStyleOptionViewItem& option,
     title.setBold(true);
     title.setPointSizeF(qMax(10.0, title.pointSizeF()));
     painter->setFont(title);
-    painter->setPen(QColor("#f6f3fc"));
+    painter->setPen(tone(QColor("#f6f3fc")));
     const QRect titleBounds = nameRect(rect);
     painter->drawText(titleBounds, Qt::AlignVCenter, painter->fontMetrics().elidedText(opt.text, Qt::ElideRight, titleBounds.width()));
 
@@ -207,17 +217,18 @@ void InstanceCards::paint(QPainter* painter, const QStyleOptionViewItem& option,
 
     const bool canLaunch = instance && !instance->hasVersionBroken() && !instance->isRunning();
     painter->setPen(Qt::NoPen);
-    const auto launchFill = selected && canLaunch ? colors().action : QColor("#33343b");
+    const auto launchFill = selected && canLaunch ? colors().action : tone(QColor("#33343b"));
     painter->setBrush(launchFill.lighter(100 + qRound(16 * hover)));
     painter->drawRoundedRect(launchRect(rect), 7, 7);
     static const auto play = icon(QStringLiteral("play"));
+    static const auto playOnAccent = icon(QStringLiteral("play"), true);
     static const auto more = icon(QStringLiteral("more"));
-    play.paint(painter, launchRect(rect).adjusted(7, 7, -7, -7), Qt::AlignCenter, canLaunch ? QIcon::Normal : QIcon::Disabled);
+    (selected && canLaunch ? playOnAccent : play).paint(painter, launchRect(rect).adjusted(7, 7, -7, -7), Qt::AlignCenter, canLaunch ? QIcon::Normal : QIcon::Disabled, selected ? QIcon::On : QIcon::Off);
     more.paint(painter, menuRect(rect).adjusted(7, 7, -7, -7));
 
     painter->setClipping(false);
     painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(selected ? colors().focus : (focused ? colors().focus.lighter(120) : QColor("#303136").lighter(100 + qRound(24 * hover))),
+    painter->setPen(QPen(selected ? colors().focus : (focused ? colors().focus.lighter(120) : tone(QColor("#303136")).lighter(100 + qRound(24 * hover))),
                         selected ? 1.9 : 1.0));
     painter->drawPath(shape);
     painter->restore();

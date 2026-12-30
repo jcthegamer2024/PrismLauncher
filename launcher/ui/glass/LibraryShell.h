@@ -48,6 +48,7 @@ class LibraryShell final : public QWidget {
     bool eventFilter(QObject* watched, QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void changeEvent(QEvent* event) override;
 
    private:
     void updateGrid();
@@ -68,6 +69,11 @@ class LibraryShell final : public QWidget {
     QToolButton *m_quickDetails, *m_headline, *m_stop;
     QList<QToolButton*> m_pageButtons;
     QPixmap m_backdrop;
+    QPixmap m_previousBackdrop;
+    QPixmap m_ambientArtwork;
+    QVariantAnimation m_backdropFade;
+    quint64 m_artworkKey = 0;
+    QColor m_ambientColor = QColor("#534468");
     QPersistentModelIndex m_pressedIndex;
     InstanceCards::Control m_pressedControl = InstanceCards::Control::None;
     bool m_attached = false;

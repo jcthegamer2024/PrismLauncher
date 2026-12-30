@@ -285,7 +285,7 @@ ScreenshotsPage::ScreenshotsPage(QString path, QWidget* parent)
 
     ui->setupUi(this);
     ui->toolBar->insertSpacer(ui->actionView_Folder);
-    if (APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId))
+    if (Glass::isActive())
         ui->toolBar->useCompactLayout({ ui->actionView_Folder, ui->actionCopy_Image });
 
 

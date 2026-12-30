@@ -2,26 +2,161 @@
   <qresource prefix="/glass">
     <file>glass.qss</file>
     <file>landscapes.jpg</file>
-    <file>icons/cube.svg</file>
-    <file>icons/home.svg</file>
-    <file>icons/plus.svg</file>
-    <file>icons/search.svg</file>
-    <file>icons/grid.svg</file>
-    <file>icons/list.svg</file>
-    <file>icons/play.svg</file>
-    <file>icons/more.svg</file>
-    <file>icons/folder.svg</file>
-    <file>icons/account.svg</file>
-    <file>icons/settings.svg</file>
-    <file>icons/help.svg</file>
-    <file>icons/edit.svg</file>
-    <file>icons/mods.svg</file>
-    <file>icons/layers.svg</file>
-    <file>icons/shader.svg</file>
-    <file>icons/world.svg</file>
-    <file>icons/news.svg</file>
-    <file>icons/chevron-down.svg</file>
-    <file>icons/check.svg</file>
-    <file>icons/minus.svg</file>
+  </qresource>
+  <qresource prefix="/icons/glass_dark">
+    <file alias="index.theme">glass_dark/index.theme</file>
+    <file alias="scalable/about.svg">glass_dark/scalable/about.svg</file>
+    <file alias="scalable/account.svg">glass_dark/scalable/account.svg</file>
+    <file alias="scalable/accounts.svg">glass_dark/scalable/accounts.svg</file>
+    <file alias="scalable/alert.svg">glass_dark/scalable/alert.svg</file>
+    <file alias="scalable/appearance.svg">glass_dark/scalable/appearance.svg</file>
+    <file alias="scalable/bug.svg">glass_dark/scalable/bug.svg</file>
+    <file alias="scalable/camera.svg">glass_dark/scalable/camera.svg</file>
+    <file alias="scalable/cat.svg">glass_dark/scalable/cat.svg</file>
+    <file alias="scalable/centralmods.svg">glass_dark/scalable/centralmods.svg</file>
+    <file alias="scalable/check.svg">glass_dark/scalable/check.svg</file>
+    <file alias="scalable/checkupdate.svg">glass_dark/scalable/checkupdate.svg</file>
+    <file alias="scalable/chevron-down.svg">glass_dark/scalable/chevron-down.svg</file>
+    <file alias="scalable/copy.svg">glass_dark/scalable/copy.svg</file>
+    <file alias="scalable/coremods.svg">glass_dark/scalable/coremods.svg</file>
+    <file alias="scalable/cube.svg">glass_dark/scalable/cube.svg</file>
+    <file alias="scalable/custom-commands.svg">glass_dark/scalable/custom-commands.svg</file>
+    <file alias="scalable/datapacks.svg">glass_dark/scalable/datapacks.svg</file>
+    <file alias="scalable/delete.svg">glass_dark/scalable/delete.svg</file>
+    <file alias="scalable/document.svg">glass_dark/scalable/document.svg</file>
+    <file alias="scalable/download.svg">glass_dark/scalable/download.svg</file>
+    <file alias="scalable/edit.svg">glass_dark/scalable/edit.svg</file>
+    <file alias="scalable/export.svg">glass_dark/scalable/export.svg</file>
+    <file alias="scalable/externaltools.svg">glass_dark/scalable/externaltools.svg</file>
+    <file alias="scalable/folder.svg">glass_dark/scalable/folder.svg</file>
+    <file alias="scalable/grid.svg">glass_dark/scalable/grid.svg</file>
+    <file alias="scalable/help.svg">glass_dark/scalable/help.svg</file>
+    <file alias="scalable/home.svg">glass_dark/scalable/home.svg</file>
+    <file alias="scalable/instance-settings.svg">glass_dark/scalable/instance-settings.svg</file>
+    <file alias="scalable/java.svg">glass_dark/scalable/java.svg</file>
+    <file alias="scalable/language.svg">glass_dark/scalable/language.svg</file>
+    <file alias="scalable/launch.svg">glass_dark/scalable/launch.svg</file>
+    <file alias="scalable/launcher.svg">glass_dark/scalable/launcher.svg</file>
+    <file alias="scalable/layers.svg">glass_dark/scalable/layers.svg</file>
+    <file alias="scalable/link.svg">glass_dark/scalable/link.svg</file>
+    <file alias="scalable/list.svg">glass_dark/scalable/list.svg</file>
+    <file alias="scalable/loadermods.svg">glass_dark/scalable/loadermods.svg</file>
+    <file alias="scalable/lock.svg">glass_dark/scalable/lock.svg</file>
+    <file alias="scalable/log.svg">glass_dark/scalable/log.svg</file>
+    <file alias="scalable/minecraft.svg">glass_dark/scalable/minecraft.svg</file>
+    <file alias="scalable/minus.svg">glass_dark/scalable/minus.svg</file>
+    <file alias="scalable/mods.svg">glass_dark/scalable/mods.svg</file>
+    <file alias="scalable/more.svg">glass_dark/scalable/more.svg</file>
+    <file alias="scalable/new.svg">glass_dark/scalable/new.svg</file>
+    <file alias="scalable/news.svg">glass_dark/scalable/news.svg</file>
+    <file alias="scalable/noaccount.svg">glass_dark/scalable/noaccount.svg</file>
+    <file alias="scalable/notes.svg">glass_dark/scalable/notes.svg</file>
+    <file alias="scalable/play.svg">glass_dark/scalable/play.svg</file>
+    <file alias="scalable/plus.svg">glass_dark/scalable/plus.svg</file>
+    <file alias="scalable/proxy.svg">glass_dark/scalable/proxy.svg</file>
+    <file alias="scalable/refresh.svg">glass_dark/scalable/refresh.svg</file>
+    <file alias="scalable/rename.svg">glass_dark/scalable/rename.svg</file>
+    <file alias="scalable/resourcepacks.svg">glass_dark/scalable/resourcepacks.svg</file>
+    <file alias="scalable/screenshot-placeholder.svg">glass_dark/scalable/screenshot-placeholder.svg</file>
+    <file alias="scalable/screenshots.svg">glass_dark/scalable/screenshots.svg</file>
+    <file alias="scalable/search.svg">glass_dark/scalable/search.svg</file>
+    <file alias="scalable/server.svg">glass_dark/scalable/server.svg</file>
+    <file alias="scalable/settings.svg">glass_dark/scalable/settings.svg</file>
+    <file alias="scalable/shader.svg">glass_dark/scalable/shader.svg</file>
+    <file alias="scalable/shaderpacks.svg">glass_dark/scalable/shaderpacks.svg</file>
+    <file alias="scalable/shortcut.svg">glass_dark/scalable/shortcut.svg</file>
+    <file alias="scalable/star.svg">glass_dark/scalable/star.svg</file>
+    <file alias="scalable/status-bad.svg">glass_dark/scalable/status-bad.svg</file>
+    <file alias="scalable/status-good.svg">glass_dark/scalable/status-good.svg</file>
+    <file alias="scalable/status-linked.svg">glass_dark/scalable/status-linked.svg</file>
+    <file alias="scalable/status-locked.svg">glass_dark/scalable/status-locked.svg</file>
+    <file alias="scalable/status-running.svg">glass_dark/scalable/status-running.svg</file>
+    <file alias="scalable/status-yellow.svg">glass_dark/scalable/status-yellow.svg</file>
+    <file alias="scalable/tag.svg">glass_dark/scalable/tag.svg</file>
+    <file alias="scalable/terminal.svg">glass_dark/scalable/terminal.svg</file>
+    <file alias="scalable/tools.svg">glass_dark/scalable/tools.svg</file>
+    <file alias="scalable/unknown_server.svg">glass_dark/scalable/unknown_server.svg</file>
+    <file alias="scalable/upload.svg">glass_dark/scalable/upload.svg</file>
+    <file alias="scalable/viewfolder.svg">glass_dark/scalable/viewfolder.svg</file>
+    <file alias="scalable/world.svg">glass_dark/scalable/world.svg</file>
+    <file alias="scalable/worlds.svg">glass_dark/scalable/worlds.svg</file>
+  </qresource>
+  <qresource prefix="/icons/glass_light">
+    <file alias="index.theme">glass_light/index.theme</file>
+    <file alias="scalable/about.svg">glass_light/scalable/about.svg</file>
+    <file alias="scalable/account.svg">glass_light/scalable/account.svg</file>
+    <file alias="scalable/accounts.svg">glass_light/scalable/accounts.svg</file>
+    <file alias="scalable/alert.svg">glass_light/scalable/alert.svg</file>
+    <file alias="scalable/appearance.svg">glass_light/scalable/appearance.svg</file>
+    <file alias="scalable/bug.svg">glass_light/scalable/bug.svg</file>
+    <file alias="scalable/camera.svg">glass_light/scalable/camera.svg</file>
+    <file alias="scalable/cat.svg">glass_light/scalable/cat.svg</file>
+    <file alias="scalable/centralmods.svg">glass_light/scalable/centralmods.svg</file>
+    <file alias="scalable/check.svg">glass_light/scalable/check.svg</file>
+    <file alias="scalable/checkupdate.svg">glass_light/scalable/checkupdate.svg</file>
+    <file alias="scalable/chevron-down.svg">glass_light/scalable/chevron-down.svg</file>
+    <file alias="scalable/copy.svg">glass_light/scalable/copy.svg</file>
+    <file alias="scalable/coremods.svg">glass_light/scalable/coremods.svg</file>
+    <file alias="scalable/cube.svg">glass_light/scalable/cube.svg</file>
+    <file alias="scalable/custom-commands.svg">glass_light/scalable/custom-commands.svg</file>
+    <file alias="scalable/datapacks.svg">glass_light/scalable/datapacks.svg</file>
+    <file alias="scalable/delete.svg">glass_light/scalable/delete.svg</file>
+    <file alias="scalable/document.svg">glass_light/scalable/document.svg</file>
+    <file alias="scalable/download.svg">glass_light/scalable/download.svg</file>
+    <file alias="scalable/edit.svg">glass_light/scalable/edit.svg</file>
+    <file alias="scalable/export.svg">glass_light/scalable/export.svg</file>
+    <file alias="scalable/externaltools.svg">glass_light/scalable/externaltools.svg</file>
+    <file alias="scalable/folder.svg">glass_light/scalable/folder.svg</file>
+    <file alias="scalable/grid.svg">glass_light/scalable/grid.svg</file>
+    <file alias="scalable/help.svg">glass_light/scalable/help.svg</file>
+    <file alias="scalable/home.svg">glass_light/scalable/home.svg</file>
+    <file alias="scalable/instance-settings.svg">glass_light/scalable/instance-settings.svg</file>
+    <file alias="scalable/java.svg">glass_light/scalable/java.svg</file>
+    <file alias="scalable/language.svg">glass_light/scalable/language.svg</file>
+    <file alias="scalable/launch.svg">glass_light/scalable/launch.svg</file>
+    <file alias="scalable/launcher.svg">glass_light/scalable/launcher.svg</file>
+    <file alias="scalable/layers.svg">glass_light/scalable/layers.svg</file>
+    <file alias="scalable/link.svg">glass_light/scalable/link.svg</file>
+    <file alias="scalable/list.svg">glass_light/scalable/list.svg</file>
+    <file alias="scalable/loadermods.svg">glass_light/scalable/loadermods.svg</file>
+    <file alias="scalable/lock.svg">glass_light/scalable/lock.svg</file>
+    <file alias="scalable/log.svg">glass_light/scalable/log.svg</file>
+    <file alias="scalable/minecraft.svg">glass_light/scalable/minecraft.svg</file>
+    <file alias="scalable/minus.svg">glass_light/scalable/minus.svg</file>
+    <file alias="scalable/mods.svg">glass_light/scalable/mods.svg</file>
+    <file alias="scalable/more.svg">glass_light/scalable/more.svg</file>
+    <file alias="scalable/new.svg">glass_light/scalable/new.svg</file>
+    <file alias="scalable/news.svg">glass_light/scalable/news.svg</file>
+    <file alias="scalable/noaccount.svg">glass_light/scalable/noaccount.svg</file>
+    <file alias="scalable/notes.svg">glass_light/scalable/notes.svg</file>
+    <file alias="scalable/play.svg">glass_light/scalable/play.svg</file>
+    <file alias="scalable/plus.svg">glass_light/scalable/plus.svg</file>
+    <file alias="scalable/proxy.svg">glass_light/scalable/proxy.svg</file>
+    <file alias="scalable/refresh.svg">glass_light/scalable/refresh.svg</file>
+    <file alias="scalable/rename.svg">glass_light/scalable/rename.svg</file>
+    <file alias="scalable/resourcepacks.svg">glass_light/scalable/resourcepacks.svg</file>
+    <file alias="scalable/screenshot-placeholder.svg">glass_light/scalable/screenshot-placeholder.svg</file>
+    <file alias="scalable/screenshots.svg">glass_light/scalable/screenshots.svg</file>
+    <file alias="scalable/search.svg">glass_light/scalable/search.svg</file>
+    <file alias="scalable/server.svg">glass_light/scalable/server.svg</file>
+    <file alias="scalable/settings.svg">glass_light/scalable/settings.svg</file>
+    <file alias="scalable/shader.svg">glass_light/scalable/shader.svg</file>
+    <file alias="scalable/shaderpacks.svg">glass_light/scalable/shaderpacks.svg</file>
+    <file alias="scalable/shortcut.svg">glass_light/scalable/shortcut.svg</file>
+    <file alias="scalable/star.svg">glass_light/scalable/star.svg</file>
+    <file alias="scalable/status-bad.svg">glass_light/scalable/status-bad.svg</file>
+    <file alias="scalable/status-good.svg">glass_light/scalable/status-good.svg</file>
+    <file alias="scalable/status-linked.svg">glass_light/scalable/status-linked.svg</file>
+    <file alias="scalable/status-locked.svg">glass_light/scalable/status-locked.svg</file>
+    <file alias="scalable/status-running.svg">glass_light/scalable/status-running.svg</file>
+    <file alias="scalable/status-yellow.svg">glass_light/scalable/status-yellow.svg</file>
+    <file alias="scalable/tag.svg">glass_light/scalable/tag.svg</file>
+    <file alias="scalable/terminal.svg">glass_light/scalable/terminal.svg</file>
+    <file alias="scalable/tools.svg">glass_light/scalable/tools.svg</file>
+    <file alias="scalable/unknown_server.svg">glass_light/scalable/unknown_server.svg</file>
+    <file alias="scalable/upload.svg">glass_light/scalable/upload.svg</file>
+    <file alias="scalable/viewfolder.svg">glass_light/scalable/viewfolder.svg</file>
+    <file alias="scalable/world.svg">glass_light/scalable/world.svg</file>
+    <file alias="scalable/worlds.svg">glass_light/scalable/worlds.svg</file>
   </qresource>
 </RCC>

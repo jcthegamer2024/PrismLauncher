@@ -649,9 +649,13 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("IconTheme", QString());
         const auto glassTheme = QString::fromLatin1(Glass::ThemeId);
         m_settings->registerSetting("ApplicationTheme", glassTheme);
-        if (m_settings->get("ApplicationTheme").toString() != glassTheme)
-            m_settings->set("ApplicationTheme", glassTheme);
+        const auto applicationTheme = m_settings->get("ApplicationTheme").toString();
+        setProperty("glassApplicationTheme", applicationTheme != QLatin1String("classic"));
+        setProperty("glassLightTheme", applicationTheme == QLatin1String("glass-light"));
         m_settings->registerSetting(Glass::AccentSetting, QString::fromLatin1(Glass::DefaultAccent));
+        m_settings->registerSetting("GlassEffects", QString("full"));
+        m_settings->registerSetting("GlassAmbientArtwork", true);
+        m_settings->registerSetting("GlassAnimations", true);
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state

@@ -108,6 +108,7 @@
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui/glass/GlassTheme.h"
 #include "ui/glass/LibraryShell.h"
+#include "ui/glass/NativeBackdrop.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
@@ -151,6 +152,7 @@ QString profileInUseFilter(const QString& profile, bool used)
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
+    Glass::prepareNativeBackdrop(this);
     ui->setupUi(this);
 
     setWindowIcon(APPLICATION->logo());
@@ -615,7 +617,7 @@ void MainWindow::updateMainToolBar()
 
 void MainWindow::updateAppearance()
 {
-    const bool glass = APPLICATION->settings()->get("ApplicationTheme").toString() == QLatin1String(Glass::ThemeId);
+    const bool glass = Glass::isActive();
     if (glass == (m_glass && !m_glass->isHidden()))
         return;
 

@@ -21,6 +21,8 @@
 #include <QDir>
 #include <QDirListing>
 #include <QIcon>
+#include <QStyle>
+#include "SystemTheme.h"
 #include <QImageReader>
 #include "ui/glass/GlassTheme.h"
 #include "ui/themes/CatPack.h"
@@ -28,8 +30,13 @@
 #include "Application.h"
 #include "settings/SettingsObject.h"
 
-ThemeManager::ThemeManager() : m_applicationTheme(std::make_unique<Glass::Theme>())
+ThemeManager::ThemeManager()
 {
+    if (Glass::isActive())
+        m_applicationTheme = std::make_unique<Glass::Theme>();
+    else
+        m_applicationTheme = std::make_unique<SystemTheme>(QApplication::style()->name(), QApplication::palette(), true);
+
     QIcon::setFallbackThemeName(QIcon::themeName());
     auto searchPaths = QIcon::themeSearchPaths();
     searchPaths.removeOne(":/icons");
@@ -122,7 +129,7 @@ QList<CatPack*> ThemeManager::getValidCatPacks()
 
 bool ThemeManager::isValidIconTheme(const QString& id)
 {
-    return !id.isEmpty() && m_icons.contains(id);
+    return id.isEmpty() || m_icons.contains(id);
 }
 
 QDir ThemeManager::getIconThemesFolder()
@@ -147,9 +154,13 @@ void ThemeManager::setIconTheme(const QString& name)
 
 void ThemeManager::applyCurrentlySelectedTheme(bool initial)
 {
-    setIconTheme(APPLICATION->settings()->get("IconTheme").toString());
     m_applicationTheme->apply(initial);
-    setTitlebarColorOfAllWindowsOnMac(APPLICATION->palette().window().color());
+    const auto savedIconTheme = APPLICATION->settings()->get("IconTheme").toString();
+    const auto defaultIconTheme = Glass::isActive() ? (Glass::isLight() ? QStringLiteral("glass_light") : QStringLiteral("glass_dark"))
+        : APPLICATION->palette().color(QPalette::Window).lightness() < 128 ? QStringLiteral("flat_white") : QStringLiteral("flat");
+    setIconTheme(m_icons.contains(savedIconTheme) ? savedIconTheme : defaultIconTheme);
+    if (Glass::isActive())
+        setTitlebarColorOfAllWindowsOnMac(APPLICATION->palette().window().color());
     m_logColors = m_applicationTheme->logColorScheme();
 }
 

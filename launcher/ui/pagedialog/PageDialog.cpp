@@ -24,9 +24,11 @@
 #include "settings/SettingsObject.h"
 
 #include "ui/widgets/PageContainer.h"
+#include "ui/glass/NativeBackdrop.h"
 
 PageDialog::PageDialog(BasePageProvider* pageProvider, QString defaultId, QWidget* parent) : QDialog(parent)
 {
+    Glass::prepareNativeBackdrop(this);
     setWindowTitle(pageProvider->dialogTitle());
     m_container = new PageContainer(pageProvider, std::move(defaultId), this);
 

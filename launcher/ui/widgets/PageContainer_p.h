@@ -20,6 +20,8 @@
 #include <QScrollBar>
 #include <QStyledItemDelegate>
 
+#include "ui/glass/GlassTheme.h"
+
 class BasePage;
 const int pageIconSize = 24;
 
@@ -54,6 +56,8 @@ class PageModel : public QAbstractListModel {
                 QIcon icon = m_pages.at(index.row())->icon();
                 if (icon.isNull())
                     icon = m_emptyIcon;
+                else if (Glass::isActive() && Glass::usesGlassIcons() && !icon.name().isEmpty())
+                    return Glass::icon(icon.name());
                 // HACK: fixes icon stretching on windows. TODO: report Qt bug for this
                 return QIcon(icon.pixmap(QSize(48, 48)));
             }
